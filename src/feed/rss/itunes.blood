@@ -1,0 +1,54 @@
+namespace feedkit.itunes
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "itunes_")
+pub struct Feed {
+    pub author: Option<str>
+    pub type: Option<str>
+    pub explicit: Option<str>
+    pub subtitle: Option<str>
+    pub summary: Option<str>
+    pub keywords: Option<str>
+    pub block: Option<str>
+    pub complete: Option<str>
+    @feedkit.Mapping(path: "new-feed-url", key: "itunes_new-feed-url")
+    pub new_feed_url: Option<str>
+    @feedkit.Mapping(attribute: "href")
+    pub image: Option<str>
+    @feedkit.Mapping(path: "category", alias: "category/category", attribute: "text")
+    pub categories: Vec<str>
+    pub owner: Option<Owner>
+}
+
+@derive(feedkit.Mapping)
+pub struct Owner {
+    pub name: Option<str>
+    pub email: Option<str>
+}
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "itunes_")
+pub struct Entry {
+    @feedkit.Mapping(path: "episodeType")
+    pub episode_type: Option<str>
+    pub title: Option<str>
+    pub duration: Option<str>
+    pub explicit: Option<str>
+    pub author: Option<str>
+    pub subtitle: Option<str>
+    pub summary: Option<str>
+    pub episode: Option<str>
+    pub season: Option<str>
+    pub block: Option<str>
+    @feedkit.Mapping(attribute: "href")
+    pub image: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://www.itunes.com/dtds/podcast-1.0.dtd"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "itunes" })
+    rules.namespace(uri) { ns =>
+        ns.feed() { fields => Feed.map(mut fields) }
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

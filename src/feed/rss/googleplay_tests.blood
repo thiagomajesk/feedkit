@@ -1,0 +1,11 @@
+namespace feedkit
+
+test "Google Play fixture preserves feed and entry extensions" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss2_googleplay.rss", .GooglePlay)?
+        assert parsed.feed.text("googleplay_author") == .Some("Unannounced Podcaster")
+        assert parsed.feed.texts("googleplay_categories") == ["Technology"]
+        assert parsed.entries[0].text("googleplay_author") == .Some("Engima")
+        assert parsed.entries[0].text("googleplay_image") == .Some("http://sample.com/podcasts/unknown/Episode1.jpg")
+    }
+}

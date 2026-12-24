@@ -1,0 +1,26 @@
+namespace feedkit.georss
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "georss_")
+pub struct Fields {
+    pub point: Option<str>
+    pub line: Option<str>
+    pub polygon: Option<str>
+    pub box: Option<str>
+    pub circle: Option<str>
+    @feedkit.Mapping(path: "featureTypeTag", key: "georss_featureTypeTag")
+    pub feature_type_tag: Option<str>
+    @feedkit.Mapping(path: "relationshipTag", key: "georss_relationshipTag")
+    pub relationship_tag: Option<str>
+    @feedkit.Mapping(path: "featureName", key: "georss_featureName")
+    pub feature_name: Option<str>
+    pub elev: Option<f64>
+    pub floor: Option<str>
+    pub radius: Option<f64>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.georss.org/georss", prefix: "georss", tolerant: true
+    })
+}

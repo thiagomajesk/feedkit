@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Creative Commons preserves license order" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/creativecommons.xml", .CreativeCommons)?
+        let licenses = creativecommons.Fields.from_record(parsed.entries[0]).license
+        assert licenses.len() == 2
+        assert licenses[1] == "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+}

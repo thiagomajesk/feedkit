@@ -1,0 +1,50 @@
+namespace feedkit
+
+/// HTTP variants are opt-in for each vocabulary. Other identifiers stay exact.
+priv fn web_key(uri: str) -> str {
+    let lower = uri.trim().lower()
+    let start = if lower.starts_with("https://") { 8u64 } else if lower.starts_with("http://") { 7u64 } else { return "" }
+    let end = if lower.ends_with("/") { lower.len() - 1 } else { lower.len() }
+    if start >= end { return "" }
+    let host = if lower[start..end].starts_with("www.") { start + 4 } else { start }
+    lower[host..end].clone()
+}
+
+priv fn accepts(spec: core.Vocabulary, uri: str, lenient: bool) -> bool {
+    if spec.uri == uri || spec.aliases.contains(uri) { return true }
+    if !lenient && !spec.tolerant { return false }
+    matches_web_key(spec, web_key(uri))
+}
+
+priv fn matches_web_key(spec: core.Vocabulary, key: str) -> bool {
+    if key.is_empty() { return false }
+    if key == web_key(spec.uri) { return true }
+    for alias in spec.aliases {
+        if key == web_key(alias) { return true }
+    }
+    false
+}
+
+priv fn matches_local(actual: str, expected: str, lenient: bool) -> bool {
+    actual == expected || (lenient && std.text.eq_ignore_ascii_case(actual, expected))
+}
+
+priv fn matches_name(actual: Name, expected: Name, config: core.Rules) -> bool {
+    if !matches_local(actual.local, expected.local, config.lenient) { return false }
+    if actual.uri == expected.uri { return true }
+    if actual.uri.is_empty() { return false }
+    for spec in config.vocabularies {
+        if spec.uri == expected.uri { return accepts(spec, actual.uri, config.lenient) }
+    }
+    false
+}
+
+priv fn fallback_bindings(rules: core.Rules) -> Vec<Binding> {
+    let bindings: Vec<Binding> = []
+    for spec in rules.vocabularies {
+        if !spec.prefix.is_empty() {
+            bindings.push(Binding { prefix: spec.prefix.clone(), uri: spec.uri.clone() })
+        }
+    }
+    move bindings
+}

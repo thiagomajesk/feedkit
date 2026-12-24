@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "GeoRSS retains signed coordinate pairs" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/georss.xml", .GeoRss)?
+        let location = georss.Fields.from_record(parsed.entries[0])
+        assert location.point == .Some("-23.55 -46.63")
+        assert location.elev == .Some(760.0)
+    }
+}

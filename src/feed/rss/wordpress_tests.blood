@@ -1,0 +1,9 @@
+namespace feedkit
+
+test "WordPress distinguishes site and post IDs" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/wordpress.xml", .WordPress)?
+        assert wordpress.Feed.from_record(parsed.feed).site == .Some("123")
+        assert wordpress.Entry.from_record(parsed.entries[0]).post_id == .Some("456")
+    }
+}

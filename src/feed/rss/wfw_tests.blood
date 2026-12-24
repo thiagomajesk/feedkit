@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Comment API distinguishes comment endpoints and feeds" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/wfw.xml", .Wfw)?
+        let comments = wfw.Entry.from_record(parsed.entries[0])
+        assert comments.comment == .Some("https://example.org/post")
+        assert comments.comment_rss == .Some("https://example.org/comments.rss")
+    }
+}

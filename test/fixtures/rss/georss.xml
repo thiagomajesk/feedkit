@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://www.georss.org/georss">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <x:point>-23.55 -46.63</x:point><x:elev>760</x:elev>
+    </item>
+  </channel>
+</rss>

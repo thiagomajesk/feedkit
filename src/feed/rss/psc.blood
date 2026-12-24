@@ -1,0 +1,32 @@
+namespace feedkit.psc
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "psc_")
+pub struct Fields {
+    pub chapters: Option<Chapters>
+}
+
+@derive(feedkit.Mapping)
+pub struct Chapters {
+    @feedkit.Mapping(path: "", attribute: "version")
+    pub version: Option<str>
+    pub chapter: Vec<Chapter>
+}
+
+@derive(feedkit.Mapping)
+pub struct Chapter {
+    @feedkit.Mapping(path: "", attribute: "start")
+    pub start: Option<str>
+    @feedkit.Mapping(path: "", attribute: "title")
+    pub title: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+    @feedkit.Mapping(path: "", attribute: "image")
+    pub image: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://podlove.org/simple-chapters", prefix: "psc", tolerant: true
+    })
+}

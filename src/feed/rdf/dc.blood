@@ -1,0 +1,51 @@
+namespace feedkit.dc
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "dc_")
+pub struct Feed {
+    pub title: Vec<str>
+    pub creator: Vec<str>
+    pub subject: Vec<str>
+    pub description: Vec<str>
+    pub publisher: Vec<str>
+    pub contributor: Vec<str>
+    pub date: Vec<str>
+    pub type: Vec<str>
+    pub format: Vec<str>
+    pub identifier: Vec<str>
+    pub source: Vec<str>
+    pub language: Vec<str>
+    pub relation: Vec<str>
+    pub coverage: Vec<str>
+    pub rights: Vec<str>
+}
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "dc_")
+pub struct Entry {
+    pub title: Vec<str>
+    @feedkit.Mapping(key: "author")
+    pub creator: Vec<str>
+    pub subject: Vec<str>
+    pub description: Vec<str>
+    pub publisher: Vec<str>
+    pub contributor: Vec<str>
+    pub date: Vec<str>
+    pub type: Vec<str>
+    pub format: Vec<str>
+    pub identifier: Vec<str>
+    pub source: Vec<str>
+    pub language: Vec<str>
+    pub relation: Vec<str>
+    pub coverage: Vec<str>
+    pub rights: Vec<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://purl.org/dc/elements/1.1/"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "dc", aliases: ["http://purl.org/dc/elements/1.0/", "http://dublincore.org/documents/dcmi-namespace/"] })
+    rules.namespace(uri) { ns =>
+        ns.feed() { fields => Feed.map(mut fields) }
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

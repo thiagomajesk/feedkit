@@ -1,0 +1,29 @@
+namespace feedkit
+
+test "generate RSS and Atom with nested namespaces and escaped attributes" {
+    let media = writer.Element { name: "media:content", attributes: [("url", "https://example.org/?a=1&b=2")] }
+    let item: Vec<writer.Element> = [writer.text("title", "A < B"), media]
+    let rss = rss2.generate([writer.text("title", "News")], [item.clone()])?
+    let parsed = parse(rss)?
+    assert parsed.entries[0].text("title") == .Some("A < B")
+    assert parsed.entries[0].records("media_content")[0].text("url") == .Some("https://example.org/?a=1&b=2")
+    let atom_doc = atom.generate([writer.text("title", "News")], [move item])?
+    assert parse(atom_doc)?.entries[0].text("title") == .Some("A < B")
+    assert (try rss2.generate([writer.text("title><evil", "oops")], [])).is_err()
+    assert (try writer.generate(.Atom, [], [], writer.Options { strict: true })).is_err()
+}
+
+test "generation rejects unsafe names and duplicate attributes" {
+    let bad = writer.Element { name: "link", attributes: [("url", "a"), ("url", "b")] }
+    assert (try atom.generate([move bad], [])).is_err()
+    let head = Record.new()
+    head.append("x><y", .Text("title"))
+    assert (try opml.generate(head, [])).is_err()
+    assert (try jsonfeed.generate(jsonfeed.Feed { title: "Title", items: [jsonfeed.Item { id: "abc" }] })).is_err()
+}
+
+test "XML generation validates against the supplied node limit" {
+    let options = writer.Options { validation_limits: Limits { max_nodes: 1 } }
+    assert (try writer.generate(.Rss, [], [], options)).is_err()
+    assert writer.generate(.Rss, [], [], writer.Options {})?.contains("<channel>")
+}

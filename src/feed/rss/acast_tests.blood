@@ -1,0 +1,9 @@
+namespace feedkit
+
+test "Acast separates show and episode identifiers" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/acast.xml", .Acast)?
+        assert acast.Fields.from_record(parsed.feed).show_id == .Some("show-a")
+        assert acast.Fields.from_record(parsed.entries[0]).episode_id == .Some("episode-b")
+    }
+}

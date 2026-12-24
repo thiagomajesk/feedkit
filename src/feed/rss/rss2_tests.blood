@@ -1,0 +1,13 @@
+namespace feedkit
+
+test "RSS2 fixture preserves standard fields and nested records" {
+    provide { std.sys.Host } {
+        let parsed = Reader.standard().parse(sample("rss2_standard.rss")?)?
+        assert parsed.feed.text("title") == .Some("GoUpstate.com News Headlines")
+        assert parsed.feed.texts("categories") == ["Newspapers", "General"]
+        assert parsed.feed.texts("skip_hours") == ["12", "24"]
+        assert parsed.feed.records("cloud")[0].text("port") == .Some("80")
+        assert parsed.entries[0].text("guid") == .Some("http://inessential.com/2002/09/01.php#a2")
+        assert parsed.entries[0].records("enclosure")[0].text("length") == .Some("12216320")
+    }
+}

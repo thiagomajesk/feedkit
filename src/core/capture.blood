@@ -1,0 +1,111 @@
+namespace feedkit
+
+/// A projection keeps additional extension fields while using the declared
+/// names, extractors and record boundaries for fields known to the schema.
+priv fn capture_fields(doc: Document, node: u64, config: core.Rules, parent: str, fields: Vec<core.Rule>, mut out: Record) {
+    if config.captures.is_empty() { return }
+    for attr in doc.nodes[node].attributes {
+        if !parent.is_empty() && (attr.name.uri.is_empty() || attr.name.uri == parent) {
+            capture_attribute(attr, fields, "", config.lenient, mut out)
+        } else if capture_index(config, attr.name.uri) is .Some(i) {
+            let c = config.captures[i]
+            capture_attribute(attr, c.fields, c.vocabulary.prefix, config.lenient, mut out)
+        }
+    }
+    for part in doc.nodes[node].parts {
+        let Part.Child(index) = part else { continue }
+        let name = doc.nodes[index].name
+        if !parent.is_empty() && (name.uri.is_empty() || name.uri == parent) {
+            capture_element(doc, index, config, parent, "", fields, mut out)
+        } else if capture_index(config, name.uri) is .Some(i) {
+            let c = config.captures[i]
+            capture_element(doc, index, config, name.uri, c.vocabulary.prefix, c.fields, mut out)
+        }
+    }
+}
+
+priv fn capture_index(config: core.Rules, uri: str) -> Option<u64> {
+    if uri.is_empty() { return .None }
+    for i in 0..config.captures.len() {
+        if config.captures[i].vocabulary.uri == uri { return .Some(i) }
+    }
+    for spec in config.vocabularies { if spec.uri == uri { return .None } }
+    let key = web_key(uri)
+    for i in 0..config.captures.len() {
+        let spec = config.captures[i].vocabulary
+        if spec.aliases.contains(uri) { return .Some(i) }
+        if (spec.tolerant || config.lenient) && matches_web_key(spec, key) { return .Some(i) }
+    }
+    .None
+}
+
+priv fn output_key(prefix: str, local: str) -> str {
+    if prefix.is_empty() { local.clone() } else { "${prefix}_$local" }
+}
+
+priv fn capture_attribute(attr: Attribute, fields: Vec<core.Rule>, prefix: str, lenient: bool, mut out: Record) {
+    for rule in fields {
+        if rule.kind == .Attribute && rule.path.is_empty() && matches_local(attr.name.local, rule.attribute.local, lenient) {
+            out.append(rule.target, .Text(attr.value.clone()))
+            return
+        }
+    }
+    out.append(output_key(prefix, attr.name.local), .Text(attr.value.clone()))
+}
+
+priv fn capture_element(doc: Document, index: u64, config: core.Rules, uri: str, prefix: str, fields: Vec<core.Rule>, mut out: Record) {
+    let name = doc.nodes[index].name
+    let matched = false
+    for rule in fields {
+        if rule.path.is_empty() || !matches_local(name.local, rule.path[0].local, config.lenient) { continue }
+        matched = true
+        if rule.path.len() == 1 {
+            capture_value(doc, index, config, uri, rule, mut out)
+        } else {
+            for target in select(doc, index, rule.path.slice(1, rule.path.len()), config) {
+                capture_value(doc, target, config, uri, rule, mut out)
+            }
+        }
+    }
+    if !matched {
+        capture_record(doc, index, config, uri, output_key(prefix, name.local), [], .Text, mut out)
+    }
+}
+
+priv fn capture_value(doc: Document, index: u64, config: core.Rules, uri: str, rule: core.Rule, mut out: Record) {
+    if rule.kind == .Attribute {
+        for attr in doc.nodes[index].attributes {
+            if matches_name(attr.name, rule.attribute, config) { out.append(rule.target, .Text(attr.value.clone())) }
+        }
+        return
+    }
+    capture_record(doc, index, config, uri, rule.target, rule.children, rule.kind, mut out)
+}
+
+priv fn capture_record(doc: Document, index: u64, config: core.Rules, uri: str, key: str, fields: Vec<core.Rule>, kind: core.Kind, mut out: Record) {
+    let nested = Record.new()
+    capture_fields(doc, index, config, uri, fields, mut nested)
+    let text = ""
+    for piece in doc.nodes[index].parts {
+        if piece is .Text(value) { text.push(value) }
+    }
+    let value = match kind {
+        .Xml => doc.inner_xml(index)
+        .PreservedText => text.clone()
+        _ => text.trim()
+    }
+    if nested.fields.is_empty() || !value.is_empty() { out.append(key, .Text(value.clone())) }
+    let mapped = false
+    for field in fields {
+        if !field.path.is_empty() { continue }
+        match field.kind {
+            .Text => nested.append(field.target, .Text(text.trim()))
+            .PreservedText => nested.append(field.target, .Text(text.clone()))
+            .Xml => nested.append(field.target, .Text(doc.inner_xml(index)))
+            _ => continue
+        }
+        mapped = true
+    }
+    if !mapped && !value.is_empty() { nested.append("#text", .Text(value.clone())) }
+    if !nested.fields.is_empty() || kind == .Record { out.append(key, .Record(move nested)) }
+}

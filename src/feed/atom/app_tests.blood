@@ -1,0 +1,9 @@
+namespace feedkit
+
+test "Atom publishing control identifies drafts" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("atom/app.xml", .App)?
+        let Option.Some(control) = app.Fields.from_record(parsed.entries[0]).control else { assert false; return }
+        assert control.draft == .Some("yes")
+    }
+}

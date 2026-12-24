@@ -1,0 +1,16 @@
+namespace feedkit.admin
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "admin_")
+pub struct Fields {
+    @feedkit.Mapping(path: "errorReportsTo", key: "admin_errorReportsTo")
+    pub error_reports_to: Option<str>
+    @feedkit.Mapping(path: "generatorAgent", key: "admin_generatorAgent")
+    pub generator_agent: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://webns.net/mvcb/", prefix: "admin", tolerant: true
+    })
+}

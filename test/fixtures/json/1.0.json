@@ -1,0 +1,24 @@
+{
+  "version": "https://jsonfeed.org/version/1",
+  "title": "News",
+  "author": {
+    "name": "Ada"
+  },
+  "items": [
+    {
+      "id": "42",
+      "content_text": "Hi",
+      "tags": [
+        "a",
+        "b"
+      ],
+      "attachments": [
+        {
+          "url": "a",
+          "mime_type": "audio/mp3",
+          "size_in_bytes": 12
+        }
+      ]
+    }
+  ]
+}

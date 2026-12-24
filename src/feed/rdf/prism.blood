@@ -1,0 +1,198 @@
+namespace feedkit.prism
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "prism_")
+pub struct Fields {
+    @feedkit.Mapping(path: "publicationName", key: "prism_publicationName")
+    pub publication_name: Vec<str>
+    pub issn: Vec<str>
+    @feedkit.Mapping(path: "eIssn", key: "prism_eIssn")
+    pub e_issn: Vec<str>
+    pub isbn: Vec<str>
+    @feedkit.Mapping(path: "issueIdentifier", key: "prism_issueIdentifier")
+    pub issue_identifier: Vec<str>
+    @feedkit.Mapping(path: "issueName", key: "prism_issueName")
+    pub issue_name: Vec<str>
+    @feedkit.Mapping(path: "issueTeaser", key: "prism_issueTeaser")
+    pub issue_teaser: Vec<str>
+    @feedkit.Mapping(path: "issueType", key: "prism_issueType")
+    pub issue_type: Vec<str>
+    pub doi: Vec<str>
+    pub volume: Vec<str>
+    pub number: Vec<str>
+    pub edition: Vec<str>
+    @feedkit.Mapping(path: "aggregateIssueNumber", key: "prism_aggregateIssueNumber")
+    pub aggregate_issue_number: Vec<str>
+    @feedkit.Mapping(path: "aggregationType", key: "prism_aggregationType")
+    pub aggregation_type: Vec<str>
+    @feedkit.Mapping(path: "coverDate", key: "prism_coverDate")
+    pub cover_date: Vec<str>
+    @feedkit.Mapping(path: "coverDisplayDate", key: "prism_coverDisplayDate")
+    pub cover_display_date: Vec<str>
+    @feedkit.Mapping(path: "publicationDate", key: "prism_publicationDate")
+    pub publication_date: Vec<str>
+    @feedkit.Mapping(path: "publicationDisplayDate", key: "prism_publicationDisplayDate")
+    pub publication_display_date: Vec<str>
+    @feedkit.Mapping(path: "creationDate", key: "prism_creationDate")
+    pub creation_date: Vec<str>
+    @feedkit.Mapping(path: "modificationDate", key: "prism_modificationDate")
+    pub modification_date: Vec<str>
+    @feedkit.Mapping(path: "dateReceived", key: "prism_dateReceived")
+    pub date_received: Vec<str>
+    @feedkit.Mapping(path: "onSaleDate", key: "prism_onSaleDate")
+    pub on_sale_date: Vec<str>
+    @feedkit.Mapping(path: "onSaleDay", key: "prism_onSaleDay")
+    pub on_sale_day: Vec<str>
+    @feedkit.Mapping(path: "offSaleDate", key: "prism_offSaleDate")
+    pub off_sale_date: Vec<str>
+    @feedkit.Mapping(path: "killDate", key: "prism_killDate")
+    pub kill_date: Vec<str>
+    @feedkit.Mapping(path: "copyrightYear", key: "prism_copyrightYear")
+    pub copyright_year: Vec<str>
+    @feedkit.Mapping(path: "contentType", key: "prism_contentType")
+    pub content_type: Vec<str>
+    @feedkit.Mapping(path: "alternateTitle", key: "prism_alternateTitle")
+    pub alternate_title: Vec<str>
+    pub subtitle: Vec<str>
+    pub teaser: Vec<str>
+    pub keyword: Vec<str>
+    @feedkit.Mapping(path: "seriesTitle", key: "prism_seriesTitle")
+    pub series_title: Vec<str>
+    @feedkit.Mapping(path: "seriesNumber", key: "prism_seriesNumber")
+    pub series_number: Vec<str>
+    @feedkit.Mapping(path: "bookEdition", key: "prism_bookEdition")
+    pub book_edition: Vec<str>
+    @feedkit.Mapping(path: "nationalCatalogNumber", key: "prism_nationalCatalogNumber")
+    pub national_catalog_number: Vec<str>
+    @feedkit.Mapping(path: "productCode", key: "prism_productCode")
+    pub product_code: Vec<str>
+    @feedkit.Mapping(path: "uspsNumber", key: "prism_uspsNumber")
+    pub usps_number: Vec<str>
+    @feedkit.Mapping(path: "publishingFrequency", key: "prism_publishingFrequency")
+    pub publishing_frequency: Vec<str>
+    pub channel: Vec<str>
+    pub subchannel1: Vec<str>
+    pub subchannel2: Vec<str>
+    pub subchannel3: Vec<str>
+    pub subchannel4: Vec<str>
+    pub section: Vec<str>
+    pub subsection1: Vec<str>
+    pub subsection2: Vec<str>
+    pub subsection3: Vec<str>
+    pub subsection4: Vec<str>
+    @feedkit.Mapping(path: "startingPage", key: "prism_startingPage")
+    pub starting_page: Vec<str>
+    @feedkit.Mapping(path: "endingPage", key: "prism_endingPage")
+    pub ending_page: Vec<str>
+    @feedkit.Mapping(path: "pageRange", key: "prism_pageRange")
+    pub page_range: Vec<str>
+    @feedkit.Mapping(path: "pageCount", key: "prism_pageCount")
+    pub page_count: Vec<str>
+    @feedkit.Mapping(path: "pageProgressionDirection", key: "prism_pageProgressionDirection")
+    pub page_progression_direction: Vec<str>
+    @feedkit.Mapping(path: "samplePageRange", key: "prism_samplePageRange")
+    pub sample_page_range: Vec<str>
+    @feedkit.Mapping(path: "corporateEntity", key: "prism_corporateEntity")
+    pub corporate_entity: Vec<str>
+    pub distributor: Vec<str>
+    @feedkit.Mapping(path: "sellingAgency", key: "prism_sellingAgency")
+    pub selling_agency: Vec<str>
+    pub organization: Vec<str>
+    pub person: Vec<str>
+    pub platform: Vec<str>
+    @feedkit.Mapping(path: "originPlatform", key: "prism_originPlatform")
+    pub origin_platform: Vec<str>
+    pub device: Vec<str>
+    @feedkit.Mapping(path: "complianceProfile", key: "prism_complianceProfile")
+    pub compliance_profile: Vec<str>
+    @feedkit.Mapping(path: "blogTitle", key: "prism_blogTitle")
+    pub blog_title: Vec<str>
+    @feedkit.Mapping(path: "blogURL", key: "prism_blogURL")
+    pub blog_url: Vec<str>
+    pub link: Vec<str>
+    pub url: Vec<str>
+    @feedkit.Mapping(path: "wordCount", key: "prism_wordCount")
+    pub word_count: Vec<str>
+    @feedkit.Mapping(path: "byteCount", key: "prism_byteCount")
+    pub byte_count: Vec<str>
+    pub rating: Vec<str>
+    @feedkit.Mapping(path: "timePeriod", key: "prism_timePeriod")
+    pub time_period: Vec<str>
+    @feedkit.Mapping(path: "versionIdentifier", key: "prism_versionIdentifier")
+    pub version_identifier: Vec<str>
+    pub ticker: Vec<str>
+    @feedkit.Mapping(path: "academicField", key: "prism_academicField")
+    pub academic_field: Vec<str>
+    pub event: Vec<str>
+    pub genre: Vec<str>
+    pub industry: Vec<str>
+    pub location: Vec<str>
+    pub object: Vec<str>
+    pub profession: Vec<str>
+    pub sport: Vec<str>
+    @feedkit.Mapping(path: "hasAlternative", key: "prism_hasAlternative")
+    pub has_alternative: Vec<str>
+    @feedkit.Mapping(path: "hasCorrection", key: "prism_hasCorrection")
+    pub has_correction: Vec<str>
+    @feedkit.Mapping(path: "hasTranslation", key: "prism_hasTranslation")
+    pub has_translation: Vec<str>
+    @feedkit.Mapping(path: "isAlternativeOf", key: "prism_isAlternativeOf")
+    pub is_alternative_of: Vec<str>
+    @feedkit.Mapping(path: "isCorrectionOf", key: "prism_isCorrectionOf")
+    pub is_correction_of: Vec<str>
+    @feedkit.Mapping(path: "isTranslationOf", key: "prism_isTranslationOf")
+    pub is_translation_of: Vec<str>
+    @feedkit.Mapping(path: "supplementTitle", key: "prism_supplementTitle")
+    pub supplement_title: Vec<str>
+    @feedkit.Mapping(path: "supplementDisplayID", key: "prism_supplementDisplayID")
+    pub supplement_display_id: Vec<str>
+    @feedkit.Mapping(path: "supplementStartingPage", key: "prism_supplementStartingPage")
+    pub supplement_starting_page: Vec<str>
+    @feedkit.Mapping(path: "embargoDate", key: "prism_embargoDate")
+    pub embargo_date: Vec<str>
+    pub copyright: Vec<str>
+    @feedkit.Mapping(path: "expirationDate", key: "prism_expirationDate")
+    pub expiration_date: Vec<str>
+    @feedkit.Mapping(path: "rightsAgent", key: "prism_rightsAgent")
+    pub rights_agent: Vec<str>
+    pub category: Vec<str>
+    @feedkit.Mapping(path: "hasFormat", key: "prism_hasFormat")
+    pub has_format: Vec<str>
+    @feedkit.Mapping(path: "hasPart", key: "prism_hasPart")
+    pub has_part: Vec<str>
+    @feedkit.Mapping(path: "hasPreviousVersion", key: "prism_hasPreviousVersion")
+    pub has_previous_version: Vec<str>
+    @feedkit.Mapping(path: "isFormatOf", key: "prism_isFormatOf")
+    pub is_format_of: Vec<str>
+    @feedkit.Mapping(path: "isPartOf", key: "prism_isPartOf")
+    pub is_part_of: Vec<str>
+    @feedkit.Mapping(path: "isReferencedBy", key: "prism_isReferencedBy")
+    pub is_referenced_by: Vec<str>
+    @feedkit.Mapping(path: "isRequiredBy", key: "prism_isRequiredBy")
+    pub is_required_by: Vec<str>
+    @feedkit.Mapping(path: "isVersionOf", key: "prism_isVersionOf")
+    pub is_version_of: Vec<str>
+    @feedkit.Mapping(path: "objectTitle", key: "prism_objectTitle")
+    pub object_title: Vec<str>
+    @feedkit.Mapping(path: "receptionDate", key: "prism_receptionDate")
+    pub reception_date: Vec<str>
+    pub references: Vec<str>
+    pub r#requires: Vec<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://prismstandard.org/namespaces/basic/3.0/", prefix: "prism", tolerant: true,
+        aliases: [
+            "https://prismstandard.org/namespaces/basic/2.2",
+            "https://prismstandard.org/namespaces/basic/2.1",
+            "https://prismstandard.org/namespaces/basic/2.0",
+            "https://prismstandard.org/namespaces/2.0/basic",
+            "https://prismstandard.org/namespaces/1.2/basic",
+            "https://prismstandard.org/namespaces/basic/1.2",
+            "https://prismstandard.org/namespaces/1.1/basic",
+            "https://prismstandard.org/namespaces/1.0/basic",
+            "https://purl.org/rss/1.0/modules/prism",
+        ]
+    })
+}

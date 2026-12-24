@@ -1,0 +1,76 @@
+namespace feedkit
+
+/// Values retain repetitions; text and nested records share one output model.
+@derive(Eq, Show)
+pub enum Value { Text(str), Record(Record) }
+@derive(Eq, Show)
+pub struct Field { pub name: str, pub values: Vec<Value> }
+@derive(Eq, Show)
+pub struct Record { pub fields: Vec<Field> }
+
+pub fn Record.new() -> Record { Record { fields: [] } }
+
+/// Return the first text value; use texts to inspect all repetitions.
+pub fn Record.text(r: Record, name: str) -> Option<str> {
+    for field in r.fields {
+        if field.name == name {
+            for value in field.values {
+                if value is .Text(text) { return .Some(text.clone()) }
+            }
+        }
+    }
+    .None
+}
+
+pub fn Record.texts(r: Record, name: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for field in r.fields {
+        if field.name == name {
+            for value in field.values {
+                if value is .Text(text) { out.push(text.clone()) }
+            }
+        }
+    }
+    move out
+}
+
+pub fn Record.records(r: Record, name: str) -> Vec<Record> {
+    let out: Vec<Record> = []
+    for field in r.fields {
+        if field.name == name {
+            for value in field.values {
+                if value is .Record(record) { out.push(record.clone()) }
+            }
+        }
+    }
+    move out
+}
+
+pub fn Record.append(mut r: Record, name: str, move value: Value) {
+    for field in mut r.fields {
+        if field.name == name { field.values.push(move value); return }
+    }
+    r.fields.push(Field { name: name.clone(), values: [move value] })
+}
+
+pub fn Record.integer(r: Record, key: str) -> Option<u64> {
+    let Option.Some(raw) = r.text(key) else { return .None }
+    let number = raw.trim().parse_u64() catch { std.Malformed { .. } => return .None, std.Overflow {} => return .None }
+    .Some(number)
+}
+
+pub fn Record.decimal(r: Record, key: str) -> Option<f64> {
+    let Option.Some(raw) = r.text(key) else { return .None }
+    let number = std.num.parse_f64(raw.trim()) catch { std.Malformed { .. } => return .None }
+    if !std.f64.is_finite(number) { return .None }
+    .Some(number)
+}
+
+pub fn Record.boolean(r: Record, key: str) -> Option<bool> {
+    let Option.Some(raw) = r.text(key) else { return .None }
+    match raw.trim().lower() {
+        "1" | "yes" | "true" => .Some(true)
+        "0" | "no" | "false" => .Some(false)
+        _ => .None
+    }
+}

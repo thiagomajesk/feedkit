@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://wellformedweb.org/CommentAPI/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <x:comment>https://example.org/post</x:comment><x:commentRss>https://example.org/comments.rss</x:commentRss>
+    </item>
+  </channel>
+</rss>

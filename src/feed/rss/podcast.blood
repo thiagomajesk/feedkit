@@ -1,0 +1,377 @@
+namespace feedkit.podcast
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "podcast_")
+pub struct Fields {
+    pub guid: Option<str>
+    pub medium: Option<str>
+    pub locked: Option<Locked>
+    pub transcript: Vec<Transcript>
+    pub funding: Vec<Funding>
+    pub chapters: Option<Chapters>
+    pub soundbite: Vec<Soundbite>
+    pub person: Vec<Person>
+    pub location: Vec<Location>
+    pub season: Option<Season>
+    pub episode: Option<Episode>
+    pub license: Option<License>
+    @feedkit.Mapping(path: "alternateEnclosure", key: "podcast_alternateEnclosure")
+    pub alternate_enclosure: Vec<Enclosure>
+    pub value: Vec<Value>
+    pub images: Vec<Images>
+    pub image: Vec<Image>
+    @feedkit.Mapping(path: "contentLink", key: "podcast_contentLink")
+    pub content_link: Vec<ContentLink>
+    @feedkit.Mapping(path: "socialInteract", key: "podcast_socialInteract")
+    pub social_interact: Vec<Social>
+    pub txt: Vec<Text>
+    pub chat: Option<Chat>
+    pub trailer: Vec<Trailer>
+    @feedkit.Mapping(path: "liveItem", key: "podcast_liveItem")
+    pub live_item: Vec<LiveItem>
+    pub block: Vec<Block>
+    pub podroll: Option<RemoteList>
+    @feedkit.Mapping(path: "updateFrequency", key: "podcast_updateFrequency")
+    pub update_frequency: Option<Frequency>
+    pub podping: Option<Ping>
+    pub publisher: Option<RemoteList>
+    @feedkit.Mapping(path: "remoteItem", key: "podcast_remoteItem")
+    pub remote_item: Vec<Remote>
+}
+
+@derive(feedkit.Mapping)
+pub struct Locked {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "owner")
+    pub owner: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Transcript {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "language")
+    pub language: Option<str>
+    @feedkit.Mapping(path: "", attribute: "rel")
+    pub rel: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Funding {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Chapters {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Soundbite {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "startTime", key: "startTime")
+    pub start_time: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "duration")
+    pub duration: Option<f64>
+}
+
+@derive(feedkit.Mapping)
+pub struct Person {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "role")
+    pub role: Option<str>
+    @feedkit.Mapping(path: "", attribute: "group")
+    pub group: Option<str>
+    @feedkit.Mapping(path: "", attribute: "img")
+    pub img: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Location {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "geo")
+    pub geo: Option<str>
+    @feedkit.Mapping(path: "", attribute: "osm")
+    pub osm: Option<str>
+    @feedkit.Mapping(path: "", attribute: "country")
+    pub country: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Season {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "name")
+    pub name: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Episode {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "display")
+    pub display: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct License {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Enclosure {
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "length")
+    pub length: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "bitrate")
+    pub bitrate: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "height")
+    pub height: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "lang")
+    pub lang: Option<str>
+    @feedkit.Mapping(path: "", attribute: "title")
+    pub title: Option<str>
+    @feedkit.Mapping(path: "", attribute: "rel")
+    pub rel: Option<str>
+    @feedkit.Mapping(path: "", attribute: "codecs")
+    pub codecs: Option<str>
+    @feedkit.Mapping(path: "", attribute: "default")
+    pub default: Option<bool>
+    pub source: Vec<Source>
+    pub integrity: Option<Integrity>
+}
+
+@derive(feedkit.Mapping)
+pub struct Source {
+    @feedkit.Mapping(path: "", attribute: "uri")
+    pub uri: Option<str>
+    @feedkit.Mapping(path: "", attribute: "contentType", key: "contentType")
+    pub content_type: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Integrity {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Value {
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "method")
+    pub method: Option<str>
+    @feedkit.Mapping(path: "", attribute: "suggested")
+    pub suggested: Option<str>
+    @feedkit.Mapping(path: "valueRecipient", key: "valueRecipient")
+    pub value_recipient: Vec<Recipient>
+    @feedkit.Mapping(path: "valueTimeSplit", key: "valueTimeSplit")
+    pub value_time_split: Vec<Split>
+}
+
+@derive(feedkit.Mapping)
+pub struct Recipient {
+    @feedkit.Mapping(path: "", attribute: "name")
+    pub name: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "address")
+    pub address: Option<str>
+    @feedkit.Mapping(path: "", attribute: "split")
+    pub split: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "fee")
+    pub fee: Option<bool>
+    @feedkit.Mapping(path: "", attribute: "customKey", key: "customKey")
+    pub custom_key: Option<str>
+    @feedkit.Mapping(path: "", attribute: "customValue", key: "customValue")
+    pub custom_value: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Split {
+    @feedkit.Mapping(path: "", attribute: "startTime", key: "startTime")
+    pub start_time: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "duration")
+    pub duration: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "remoteStartTime", key: "remoteStartTime")
+    pub remote_start_time: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "remotePercentage", key: "remotePercentage")
+    pub remote_percentage: Option<f64>
+    @feedkit.Mapping(path: "valueRecipient", key: "valueRecipient")
+    pub value_recipient: Vec<Recipient>
+    @feedkit.Mapping(path: "remoteItem", key: "remoteItem")
+    pub remote_item: Option<Remote>
+}
+
+@derive(feedkit.Mapping)
+pub struct Images {
+    @feedkit.Mapping(path: "", attribute: "srcset")
+    pub srcset: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Image {
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+    @feedkit.Mapping(path: "", attribute: "alt")
+    pub alt: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "aspectRatio", key: "aspectRatio")
+    pub aspect_ratio: Option<str>
+    @feedkit.Mapping(path: "", attribute: "width")
+    pub width: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "height")
+    pub height: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "purpose")
+    pub purpose: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct ContentLink {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Social {
+    @feedkit.Mapping(path: "", attribute: "uri")
+    pub uri: Option<str>
+    @feedkit.Mapping(path: "", attribute: "protocol")
+    pub protocol: Option<str>
+    @feedkit.Mapping(path: "", attribute: "accountId", key: "accountId")
+    pub account_id: Option<str>
+    @feedkit.Mapping(path: "", attribute: "accountUrl", key: "accountUrl")
+    pub account_url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "priority")
+    pub priority: Option<u64>
+}
+
+@derive(feedkit.Mapping)
+pub struct Text {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "purpose")
+    pub purpose: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Chat {
+    @feedkit.Mapping(path: "", attribute: "server")
+    pub server: Option<str>
+    @feedkit.Mapping(path: "", attribute: "protocol")
+    pub protocol: Option<str>
+    @feedkit.Mapping(path: "", attribute: "accountId", key: "accountId")
+    pub account_id: Option<str>
+    @feedkit.Mapping(path: "", attribute: "space")
+    pub space: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Trailer {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "pubDate", key: "pubDate")
+    pub pub_date: Option<str>
+    @feedkit.Mapping(path: "", attribute: "length")
+    pub length: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "season")
+    pub season: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct LiveItem {
+    @feedkit.Mapping(path: "", attribute: "status")
+    pub status: Option<str>
+    @feedkit.Mapping(path: "", attribute: "start")
+    pub start: Option<str>
+    @feedkit.Mapping(path: "", attribute: "end")
+    pub end: Option<str>
+    pub title: Option<str>
+    pub description: Option<str>
+    pub guid: Option<str>
+    @feedkit.Mapping(path: "contentLink", key: "contentLink")
+    pub content_link: Vec<ContentLink>
+    pub person: Vec<Person>
+}
+
+@derive(feedkit.Mapping)
+pub struct Block {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "id")
+    pub id: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct RemoteList {
+    @feedkit.Mapping(path: "remoteItem", key: "remoteItem")
+    pub remote_item: Vec<Remote>
+}
+
+@derive(feedkit.Mapping)
+pub struct Remote {
+    @feedkit.Mapping(path: "", attribute: "feedGuid", key: "feedGuid")
+    pub feed_guid: Option<str>
+    @feedkit.Mapping(path: "", attribute: "feedUrl", key: "feedUrl")
+    pub feed_url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "itemGuid", key: "itemGuid")
+    pub item_guid: Option<str>
+    @feedkit.Mapping(path: "", attribute: "medium")
+    pub medium: Option<str>
+    @feedkit.Mapping(path: "", attribute: "title")
+    pub title: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Frequency {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "complete")
+    pub complete: Option<bool>
+    @feedkit.Mapping(path: "", attribute: "dtstart")
+    pub dtstart: Option<str>
+    @feedkit.Mapping(path: "", attribute: "rrule")
+    pub rrule: Option<str>
+}
+
+@derive(feedkit.Mapping, Copy)
+pub struct Ping {
+    @feedkit.Mapping(path: "", attribute: "usesPodping", key: "usesPodping")
+    pub uses_podping: Option<bool>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "https://podcastindex.org/namespace/1.0", prefix: "podcast", tolerant: true,
+        aliases: [
+            "https://github.com/podcastindex-org/podcast-namespace/blob/main/docs/1.0.md",
+        ]
+    })
+}

@@ -1,0 +1,39 @@
+namespace feedkit
+
+@derive(feedkit.Mapping)
+struct Rating {
+    pub score: Option<str>
+    @feedkit.Mapping(path: "tag")
+    pub tags: Vec<str>
+}
+
+test "derived fields compose with standard entry rules" {
+    let reader = Reader.standard()
+    reader.rules.namespace("urn:ratings") { ns =>
+        ns.entry() { fields => Rating.map(mut fields) }
+    }
+    let parsed = reader.parse("<rss xmlns:r='urn:ratings'><channel><item><r:tag>A</r:tag><r:tag>B</r:tag></item></channel></rss>")?
+    let rating = Rating.from_record(parsed.entries[0])
+    assert rating.score == .None
+    assert rating.tags == ["A", "B"]
+}
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "review_")
+struct Review {
+    pub ratings: Vec<Rating>
+    @feedkit.Mapping(path: "", attribute: "id")
+    pub identifier: Option<str>
+}
+
+test "nested mappings inherit the element namespace" {
+    let reader = Reader.standard()
+    reader.rules.namespace("urn:ratings") { ns =>
+        ns.entry() { fields => Review.map(mut fields) }
+    }
+    let parsed = reader.parse("<rss xmlns:r='urn:ratings'><channel><item id='1'><r:ratings><r:score>5</r:score></r:ratings></item></channel></rss>")?
+    let review = Review.from_record(parsed.entries[0])
+    assert review.identifier == .Some("1")
+    assert review.ratings[0].score == .Some("5")
+    assert parsed.entries[0].text("review_identifier") == .Some("1")
+}

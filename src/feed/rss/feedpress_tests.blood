@@ -1,0 +1,8 @@
+namespace feedkit
+
+test "FeedPress reads the feed locale" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/feedpress.xml", .FeedPress)?
+        assert feedpress.Fields.from_record(parsed.feed).locale == .Some("fr-FR")
+    }
+}

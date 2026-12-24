@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<feed xmlns="http://purl.org/atom/ns#">
+  <tagline>News</tagline>
+  <entry>
+    <issued>2004-01-01T00:00:00Z</issued>
+    <modified>2004-02-01T00:00:00Z</modified>
+    <author>
+      <url>https://example.org/</url>
+    </author>
+  </entry>
+</feed>

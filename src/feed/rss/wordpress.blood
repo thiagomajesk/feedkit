@@ -1,0 +1,23 @@
+namespace feedkit.wordpress
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "wordpress_")
+pub struct Feed {
+    pub site: Option<str>
+}
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "wordpress_")
+pub struct Entry {
+    @feedkit.Mapping(path: "post-id")
+    pub post_id: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "com-wordpress:feed-additions:1"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "wordpress" })
+    rules.namespace(uri) { ns =>
+        ns.feed() { fields => Feed.map(mut fields) }
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

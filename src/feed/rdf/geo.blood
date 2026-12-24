@@ -1,0 +1,15 @@
+namespace feedkit.geo
+
+@derive(feedkit.Mapping, Copy)
+@feedkit.Mapping(prefix: "geo_")
+pub struct Fields {
+    pub lat: Option<f64>
+    pub long: Option<f64>
+    pub alt: Option<f64>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.w3.org/2003/01/geo/wgs84_pos#", prefix: "geo", tolerant: true
+    })
+}

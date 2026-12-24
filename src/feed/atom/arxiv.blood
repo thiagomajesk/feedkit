@@ -1,0 +1,29 @@
+namespace feedkit.arxiv
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "arxiv_")
+pub struct Fields {
+    pub affiliation: Option<str>
+    pub comment: Option<str>
+    pub journal_ref: Option<str>
+    pub doi: Option<str>
+    pub primary_category: Option<Category>
+    pub announce_type: Option<str>
+    pub journal_reference: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Category {
+    @feedkit.Mapping(path: "", attribute: "term")
+    pub term: Option<str>
+    @feedkit.Mapping(path: "", attribute: "scheme")
+    pub scheme: Option<str>
+    @feedkit.Mapping(path: "", attribute: "label")
+    pub label: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://arxiv.org/schemas/atom", prefix: "arxiv", tolerant: true
+    })
+}

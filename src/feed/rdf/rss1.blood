@@ -1,0 +1,23 @@
+namespace feedkit.rss1
+
+/// In RSS 1.0 the channel and items are siblings under rdf:RDF.
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://purl.org/rss/1.0/"
+    rules.vocabulary(feedkit.core.Vocabulary {
+        uri: uri.clone(), prefix: "rss", aliases: ["http://my.netscape.com/rdf/simple/0.9/"],
+    })
+    rules.formats.push(feedkit.core.Format {
+        id: "rss1",
+        feed: [
+            feedkit.Name { uri: "http://www.w3.org/1999/02/22-rdf-syntax-ns#", local: "RDF" },
+            feedkit.Name { uri: uri.clone(), local: "channel" },
+        ],
+        entry: feedkit.core.path(uri, "item"),
+        entries_from_root: true,
+    })
+    rules.format_fields<feedkit.rss2.Feed, feedkit.rss2.Entry>("rss1", uri)
+}
+
+pub fn generate(feed: Vec<feedkit.writer.Element>, entries: Vec<Vec<feedkit.writer.Element>>) -> str fails { feedkit.Error } {
+    feedkit.writer.generate(.Rdf, feed, entries, feedkit.writer.Options {})?
+}

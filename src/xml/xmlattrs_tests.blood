@@ -1,0 +1,11 @@
+namespace feedkit
+
+test "XML attributes use the implicit namespace binding" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("atom/xmlattrs.xml", .Xml)?
+        let attrs = xmlattrs.Fields.from_record(parsed.entries[0])
+        assert attrs.lang == .Some("pt-BR")
+        assert attrs.base == .Some("https://example.org/")
+        assert attrs.id == .Some("note1")
+    }
+}

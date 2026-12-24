@@ -1,0 +1,14 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:x="http://www.youtube.com/xml/schemas/2015">
+  <id>urn:feed:notes</id>
+  <title>Notebook</title>
+  <updated>2026-04-02T10:00:00Z</updated>
+  <author><name>Ada</name></author>
+  <x:channelId>UC123</x:channelId>
+  <entry>
+    <id>urn:note:1</id>
+    <title>Day one</title>
+    <updated>2026-04-02T10:00:00Z</updated>
+    <content>First observation</content>
+    <x:videoId>abc123</x:videoId>
+  </entry>
+</feed>

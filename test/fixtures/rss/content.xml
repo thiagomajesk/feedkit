@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <x:encoded><![CDATA[<p>A & B</p>]]></x:encoded>
+    </item>
+  </channel>
+</rss>

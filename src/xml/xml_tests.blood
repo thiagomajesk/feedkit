@@ -1,0 +1,121 @@
+namespace feedkit
+
+test "XML resolves aliases, default namespaces and unqualified attributes" {
+    let doc = parse_xml("<feed xmlns='urn:feed' xmlns:p='urn:ext'><p:item href='x' p:href='y'>A<![CDATA[B]]>&amp;C</p:item></feed>")?
+    assert doc.nodes.len() == 2
+    assert doc.nodes[0].name.uri == "urn:feed"
+    assert doc.nodes[1].name.uri == "urn:ext"
+    assert doc.nodes[1].attributes[0].name.uri == ""
+    assert doc.nodes[1].attributes[1].name.uri == "urn:ext"
+    assert doc.text(1) == "AB&C"
+}
+
+test "XML rejects mismatched tags, extra roots and unbound prefixes" {
+    assert (try parse_xml("<rss><item></rss>")).is_err()
+    assert (try parse_xml("<rss/><rss/>")).is_err()
+    assert (try parse_xml("<rss><p:item/></rss>")).is_err()
+}
+
+test "XML parses every byte split identically including UTF8" {
+    let input = "<rss xmlns:x='urn:x'><x:title>café &amp; tea</x:title></rss>"
+    for split in 0..=input.len() {
+        let parser = XmlParser.new()
+        let bytes = std.bytes.of_str(input)
+        parser.push(bytes[..split])?
+        parser.push(bytes[split..])?
+        let doc = parser.finish()?
+        assert doc.text(1) == "café & tea"
+        assert doc.nodes[1].name.uri == "urn:x"
+    }
+}
+
+test "XML restores namespace bindings after a nested override" {
+    let doc = parse_xml("<r xmlns:p='urn:a'><x xmlns:p='urn:b'><p:a/></x><p:b/></r>")?
+    assert doc.nodes[2].name.uri == "urn:b"
+    assert doc.nodes[3].name.uri == "urn:a"
+}
+
+test "XML rejects namespace collisions and reserved namespace rebinding" {
+    assert (try parse_xml("<r xmlns:a='urn:x' xmlns:b='urn:x' a:id='1' b:id='2'/>")).is_err()
+    assert (try parse_xml("<r xmlns:xml='urn:wrong'/>")).is_err()
+    assert (try parse_xml("<r xmlns:p=''/>")).is_err()
+    assert (try parse_xml("<r xmlns:p='http://www.w3.org/2000/xmlns/'/>")).is_err()
+}
+
+test "XML supports default namespace resets and same-local-name isolation" {
+    let doc = parse_xml("<r xmlns='urn:r'><child xmlns=''/><child xmlns='urn:other'/></r>")?
+    assert doc.nodes[1].name.uri == ""
+    assert doc.nodes[2].name.uri == "urn:other"
+}
+
+test "XML raw subtrees retain markup and unknown namespaces" {
+    let doc = parse_xml("<r><x xmlns='urn:new'>before<b>bold</b>after</x></r>")?
+    assert doc.inner_xml(1) == "before<b>bold</b>after"
+    assert doc.text(1) == "beforeboldafter"
+    assert doc.nodes[1].name.uri == "urn:new"
+}
+
+test "XML rejects DTDs and enforces document limits" {
+    assert (try parse_xml("<!DOCTYPE r SYSTEM 'file:///etc/passwd'><r/>")).is_err()
+    let small = XmlParser.with_limits(Limits { max_bytes: 3 })
+    assert (try small.push(b"<rss/>")).is_err()
+    let shallow = XmlParser.with_limits(Limits { max_depth: 1 })
+    assert (try shallow.push(b"<a><b/></a>")).is_err()
+    let few = XmlParser.with_limits(Limits { max_nodes: 1 })
+    assert (try few.push(b"<a><b/></a>")).is_err()
+}
+
+test "XML normalizes literal attribute whitespace but preserves character references" {
+    let doc = parse_xml("<r value='a\t&#x9;b\r\nc'/>")?
+    assert doc.nodes[0].attributes[0].value == "a \tb c"
+}
+
+test "XML parser refuses reuse after completion or malformed input" {
+    let complete = XmlParser.new()
+    complete.push(b"<r/>")?
+    let _ = complete.finish()?
+    assert (try complete.push(b"more")).is_err()
+    let failed = XmlParser.new()
+    assert (try failed.push(b"<a></b>")).is_err()
+    assert (try failed.push(b"<r/>")).is_err()
+}
+
+test "XML normalizes literal line endings before decoding character references" {
+    let doc = parse_xml("<r>a\r\nb&#13;c</r>")?
+    assert doc.text(0) == "a\nb\rc"
+}
+
+test "XML rejects undefined entities and invalid numeric character references" {
+    assert (try parse_xml("<r>&unknown;</r>")).is_err()
+    assert (try parse_xml("<r>&#0;</r>")).is_err()
+    assert (try parse_xml("<r a='&unknown;'/>")).is_err()
+    assert (try parse_xml("<r>bare & ampersand</r>")).is_err()
+}
+
+test "rejected input chunks leave the parser and source available for retry" {
+    let parser = XmlParser.with_limits(Limits { max_buffer_bytes: 8 })
+    assert (try parser.push(b"<rss></rss>")).is_err()
+    parser.push(b"<rss/>")?
+    let doc = parser.finish()?
+    assert doc.source == "<rss/>"
+}
+
+test "attribute limits reject wide tags before namespace and duplicate processing" {
+    let attributes = "<r"
+    let namespaces = "<r"
+    for i in 0..257 {
+        attributes.push(" a$i='x'")
+        namespaces.push(" xmlns:p$i='urn:$i'")
+    }
+    attributes.push("/>")
+    namespaces.push("/>")
+    assert (try parse_xml(attributes)).is_err()
+    assert (try parse_xml(namespaces)).is_err()
+}
+
+test "one-shot XML parsing respects per-call limits" {
+    let input = "<rss><channel/></rss>"
+    assert (try parse_xml_with_limits(input, Limits { max_nodes: 1 })).is_err()
+    assert (try parse_xml_with_limits(input, Limits { max_bytes: input.len() - 1 })).is_err()
+    assert parse_xml_with_limits(input, Limits { max_nodes: 2, max_bytes: input.len() })?.nodes.len() == 2
+}

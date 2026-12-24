@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "PRISM distinguishes publication name from article title" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/prism.xml", .Prism)?
+        let article = prism.Fields.from_record(parsed.entries[0])
+        assert article.publication_name == ["Field Journal"]
+        assert article.doi == ["10.1234/note"]
+    }
+}

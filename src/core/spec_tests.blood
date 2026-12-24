@@ -1,0 +1,97 @@
+namespace feedkit
+
+@derive(feedkit.Mapping)
+struct Bulletin {
+    @feedkit.Mapping(path: "displayName")
+    pub title: Option<str>
+}
+
+@derive(feedkit.Mapping)
+struct Notice {
+    @feedkit.Mapping(path: "releaseDate", alias: "issuedAt")
+    pub date: Option<str>
+    @feedkit.Mapping(path: "priority", attribute: "rankValue")
+    pub rank: Option<u64>
+}
+
+@derive(feedkit.Mapping, Copy)
+struct Score {
+    @feedkit.Mapping(path: "reviewScore", key: "review_score")
+    pub score: Option<u64>
+}
+
+test "custom format resolves layout fields aliases and attributes from its mappings" {
+    let rules = core.Rules.new()
+    rules.mapped_format<Bulletin, Notice>("bulletin", core.Layout { uri: "urn:news", feed: "bulletin", entry: "newsItem" })
+    rules.project<Score>(core.Vocabulary { uri: "urn:reviews", prefix: "rev", aliases: ["urn:ratings"] })
+    let reader = Reader.with_rules(move rules)
+    let input = "<BULLETIN xmlns='urn:news'><displayNAME>Updates</displayNAME><NEWSITEM><ISSUEDAT>today</ISSUEDAT><priority RANKVALUE='7'/><rev:REVIEWscore>9</rev:REVIEWscore></NEWSITEM></BULLETIN>"
+    assert (try reader.parse(input)).is_err()
+    let parsed = reader.parse_lenient(input)?
+    assert parsed.format == "bulletin"
+    assert parsed.feed.text("title") == .Some("Updates")
+    assert parsed.entries[0].text("date") == .Some("today")
+    assert Notice.from_record(parsed.entries[0]).rank == .Some(7)
+    assert Score.from_record(parsed.entries[0]).score == .Some(9)
+    assert parsed.document.nodes[0].name.local == "BULLETIN"
+    let exact = reader.parse("<bulletin xmlns='urn:news' xmlns:r='urn:ratings'><newsItem><releaseDate>tomorrow</releaseDate><r:reviewScore>3</r:reviewScore></newsItem></bulletin>")?
+    assert exact.entries[0].text("date") == .Some("tomorrow")
+    assert exact.entries[0].text("review_score") == .Some("3")
+    assert (try reader.parse("<opml><body/></opml>")).is_err()
+}
+
+test "custom mappings are not overridden by built-in field spellings" {
+    let rules = core.Rules.new()
+    rules.format("custom", core.Layout { feed: "catalog", entry: "row" })
+    rules.namespace("") { ns => ns.entry() { fields => fields.content("pubdate", "value") } }
+    let parsed = Reader.with_rules(move rules).parse_lenient("<CATALOG><ROW><PUBDATE>custom</PUBDATE></ROW></CATALOG>")?
+    assert parsed.entries[0].text("value") == .Some("custom")
+}
+
+test "two layouts sharing a namespace keep their fields separate" {
+    let rules = core.Rules.new()
+    rules.mapped_format<Bulletin, Notice>("one", core.Layout { feed: "one", entry: "item" })
+    rules.mapped_format<Bulletin, Score>("two", core.Layout { feed: "two", entry: "item" })
+    let reader = Reader.with_rules(move rules)
+    let parsed = reader.parse("<one><item><issuedAt>today</issuedAt><reviewScore>5</reviewScore></item></one>")?
+    assert parsed.entries[0].text("date") == .Some("today")
+    assert parsed.entries[0].text("review_score") == .None
+}
+
+test "conflicting namespace aliases fail instead of depending on registration order" {
+    let reader = Reader.standard()
+    reader.rules.project<Score>(core.Vocabulary { uri: "urn:a", prefix: "a", aliases: ["urn:shared"] })
+    reader.rules.project<Score>(core.Vocabulary { uri: "urn:b", prefix: "b", aliases: ["urn:shared"] })
+    assert (try reader.parse("<rss><channel/></rss>")).is_err()
+}
+
+test "lenient matching does not evaluate case-only aliases twice" {
+    let parsed = read_lenient("<rss><channel><TEXTINPUT><title>Search</title></TEXTINPUT></channel></rss>", .All)?
+    assert parsed.feed.records("text_input").len() == 1
+}
+
+@derive(feedkit.Mapping)
+struct Badge {
+    @feedkit.Mapping(path: "", preserve: true)
+    pub caption: Option<str>
+    @feedkit.Mapping(path: "", attribute: "code")
+    pub id: Option<str>
+}
+
+@derive(feedkit.Mapping)
+struct Badges {
+    pub badge: Vec<Badge>
+}
+
+test "composed projections honor nested text and attribute mappings" {
+    let rules = core.Rules.new()
+    rules.mapped_format<Bulletin, Notice>("news", core.Layout { feed: "news", entry: "row" })
+    let spec = core.Vocabulary { uri: "urn:review", prefix: "r" }
+    rules.project<Score>(spec)
+    rules.project<Badges>(spec)
+    let parsed = Reader.with_rules(move rules).parse("<news xmlns:r='urn:review'><row><r:reviewScore>8</r:reviewScore><r:badge code='a'> Gold </r:badge></row></news>")?
+    assert Score.from_record(parsed.entries[0]).score == .Some(8)
+    let badges = Badges.from_record(parsed.entries[0])
+    assert badges.badge[0].caption == .Some(" Gold ")
+    assert badges.badge[0].id == .Some("a")
+}

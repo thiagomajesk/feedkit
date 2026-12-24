@@ -1,0 +1,31 @@
+namespace feedkit.cc
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "cc_")
+pub struct Fields {
+    pub license: Option<str>
+    @feedkit.Mapping(path: "morePermissions", key: "cc_morePermissions")
+    pub more_permissions: Option<str>
+    @feedkit.Mapping(path: "attributionName", key: "cc_attributionName")
+    pub attribution_name: Option<str>
+    @feedkit.Mapping(path: "attributionURL", key: "cc_attributionURL")
+    pub attribution_url: Option<str>
+    @feedkit.Mapping(path: "useGuidelines", key: "cc_useGuidelines")
+    pub use_guidelines: Option<str>
+    pub permits: Vec<str>
+    pub r#requires: Vec<str>
+    pub prohibits: Vec<str>
+    pub jurisdiction: Option<str>
+    pub legalcode: Option<str>
+    @feedkit.Mapping(path: "deprecatedOn", key: "cc_deprecatedOn")
+    pub deprecated_on: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://creativecommons.org/ns#", prefix: "cc", tolerant: true,
+        aliases: [
+            "https://web.resource.org/cc",
+        ]
+    })
+}

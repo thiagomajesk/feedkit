@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Pingback reads the server and target" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/pingback.xml", .Pingback)?
+        let ping = pingback.Fields.from_record(parsed.entries[0])
+        assert ping.server == .Some("https://example.org/rpc")
+        assert ping.target == .Some("https://example.org/1")
+    }
+}

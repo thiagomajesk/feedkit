@@ -1,0 +1,14 @@
+namespace feedkit.trackback
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "trackback_")
+pub struct Fields {
+    pub ping: Option<str>
+    pub about: Vec<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://madskills.com/public/xml/rss/module/trackback/", prefix: "trackback", tolerant: true
+    })
+}

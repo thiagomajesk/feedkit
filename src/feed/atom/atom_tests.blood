@@ -1,0 +1,34 @@
+namespace feedkit
+
+test "Atom fixture preserves people, link attributes and source" {
+    provide { std.sys.Host } {
+        let parsed = Reader.standard().parse(sample("atom1_standard.rss")?)?
+        let common = atom.Common.from_record(parsed.feed)
+        assert common.links[0].rel == .Some("alternate")
+        assert common.authors.len() == 2
+        assert parsed.format == "atom1"
+        assert parsed.feed.text("title") == .Some("Example, Inc.")
+        assert parsed.feed.records("authors").len() == 2
+        assert parsed.feed.records("links")[0].text("rel") == .Some("alternate")
+        assert parsed.entries[0].records("authors")[0].text("name") == .Some("John Doe")
+        assert parsed.entries[0].records("source")[0].text("title") == .Some("Fourty-Two")
+    }
+}
+
+test "Atom XHTML preserves structured markup and content metadata" {
+    let input = "<feed xmlns='http://www.w3.org/2005/Atom'><entry><content type='xhtml'><div xmlns='http://www.w3.org/1999/xhtml'><p>Hello <b>world</b></p></div></content></entry></feed>"
+    let parsed = parse(input)?
+    assert parsed.entries[0].text("content") == .Some("Hello world")
+    assert parsed.entries[0].text("content_type") == .Some("xhtml")
+    assert parsed.entries[0].text("content_xml") == .Some("<div xmlns='http://www.w3.org/1999/xhtml'><p>Hello <b>world</b></p></div>")
+}
+
+test "RSS keeps its homepage distinct from an Atom self link" {
+    provide { std.sys.Host } {
+        let parsed = read(sample("rss/atom.xml")?, .Only([]))?
+        assert parsed.feed.text("link") == .Some("https://example.org/")
+        let link = atom.Common.from_record(parsed.feed).links[0]
+        assert link.rel == .Some("self")
+        assert link.href == .Some("https://example.org/rss")
+    }
+}

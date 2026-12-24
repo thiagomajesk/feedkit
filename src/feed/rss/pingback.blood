@@ -1,0 +1,16 @@
+namespace feedkit.pingback
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "pingback_")
+pub struct Fields {
+    pub to: Option<str>
+    pub server: Option<str>
+    pub target: Option<str>
+    pub about: Vec<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://madskills.com/public/xml/rss/module/pingback/", prefix: "pingback", tolerant: true
+    })
+}

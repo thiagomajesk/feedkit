@@ -1,0 +1,43 @@
+namespace feedkit.acast
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "acast_")
+pub struct Fields {
+    @feedkit.Mapping(path: "showId", key: "acast_showId")
+    pub show_id: Option<str>
+    @feedkit.Mapping(path: "showUrl", key: "acast_showUrl")
+    pub show_url: Option<str>
+    pub settings: Option<str>
+    @feedkit.Mapping(path: "importedFeed", key: "acast_importedFeed")
+    pub imported_feed: Option<str>
+    @feedkit.Mapping(path: "episodeId", key: "acast_episodeId")
+    pub episode_id: Option<str>
+    @feedkit.Mapping(path: "episodeUrl", key: "acast_episodeUrl")
+    pub episode_url: Option<str>
+    pub signature: Option<Signature>
+    pub network: Option<Network>
+}
+
+@derive(feedkit.Mapping)
+pub struct Signature {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "key")
+    pub key: Option<str>
+    @feedkit.Mapping(path: "", attribute: "algorithm")
+    pub algorithm: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Network {
+    @feedkit.Mapping(path: "", attribute: "id")
+    pub id: Option<str>
+    @feedkit.Mapping(path: "", attribute: "slug")
+    pub slug: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "https://schema.acast.com/1.0/", prefix: "acast", tolerant: true
+    })
+}

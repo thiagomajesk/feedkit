@@ -1,0 +1,51 @@
+namespace feedkit
+
+test "real TechCrunch feed combines Content DC Atom Syndication and comments" {
+    provide { std.sys.Host } {
+        let parsed = Reader.standard().parse(sample("rss2_techcrunch.rss")?)?
+        assert parsed.entries.len() == 20
+        assert parsed.feed.text("title") == .Some("TechCrunch")
+        assert parsed.feed.text("sy_update_period") == .Some("hourly")
+        assert parsed.feed.text("wordpress_site") == .Some("136296444")
+        assert parsed.entries[0].text("author") == .Some("Amanda Silberling")
+        assert parsed.entries[0].text("content").is_some()
+        assert parsed.feed.records("links")[0].text("rel") == .Some("self")
+    }
+}
+
+test "all namespaces compose independently of registration order and prefix spelling" {
+    let a = core.Rules.new()
+    rss2.register(mut a)
+    dc.register(mut a)
+    content.register(mut a)
+    itunes.register(mut a)
+    let b = core.Rules.new()
+    itunes.register(mut b)
+    content.register(mut b)
+    dc.register(mut b)
+    rss2.register(mut b)
+    let input = "<rss xmlns:person='http://purl.org/dc/elements/1.1/' xmlns:body='http://purl.org/rss/1.0/modules/content/' xmlns:pod='http://www.itunes.com/dtds/podcast-1.0.dtd'><channel><item><title>One</title><person:creator>Ada</person:creator><body:encoded><![CDATA[<p>Hello</p>]]></body:encoded><pod:duration>42</pod:duration></item></channel></rss>"
+    let left = Reader.with_rules(move a).parse(input)?
+    let right = Reader.with_rules(move b).parse(input)?
+    assert left.feed == right.feed
+    assert left.entries == right.entries
+    assert left.entries[0].text("author") == .Some("Ada")
+    assert left.entries[0].text("content") == .Some("<p>Hello</p>")
+}
+
+test "large fixture retains all 3000 entries" {
+    provide { std.sys.Host } {
+        let parsed = parse(sample("rss2_jovem_nerd.rss")?)?
+        assert parsed.feed.text("title") == .Some("Jovem Nerd")
+        assert parsed.entries.len() == 3000
+    }
+}
+
+test "FeedBurner and remaining real-feed namespaces compose on one entry" {
+    let input = "<rss xmlns:f='http://rssnamespace.org/feedburner/ext/1.0' xmlns:s='http://purl.org/rss/1.0/modules/slash/' xmlns:c='http://wellformedweb.org/CommentAPI/'><channel><item><f:origLink>https://example.com/original</f:origLink><f:origEnclosureLink>https://example.com/audio</f:origEnclosureLink><s:comments>12</s:comments><c:commentRss>https://example.com/comments</c:commentRss></item></channel></rss>"
+    let parsed = parse(input)?
+    assert parsed.entries[0].text("feedburner_orig_link") == .Some("https://example.com/original")
+    assert parsed.entries[0].text("feedburner_orig_enclosure_link") == .Some("https://example.com/audio")
+    assert parsed.entries[0].text("slash_comments") == .Some("12")
+    assert parsed.entries[0].text("wfw_comment_rss") == .Some("https://example.com/comments")
+}

@@ -1,0 +1,183 @@
+namespace feedkit.jsonfeed
+
+@derive(std.Json)
+pub struct Author {
+    @std.Json(omit_empty: true)
+    pub name: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub url: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub avatar: Option<str> = .None
+}
+
+@derive(std.Json)
+pub struct Hub { pub type: str, pub url: str }
+
+@derive(std.Json)
+pub struct Attachment {
+    pub url: str
+    pub mime_type: str
+    @std.Json(omit_empty: true)
+    pub title: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub size_in_bytes: Option<u64> = .None
+    @std.Json(omit_empty: true)
+    pub duration_in_seconds: Option<f64> = .None
+}
+
+@derive(std.Json)
+pub struct Item {
+    pub id: str
+    @std.Json(omit_empty: true)
+    pub url: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub external_url: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub title: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub content_html: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub content_text: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub summary: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub image: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub banner_image: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub date_published: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub date_modified: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub authors: Vec<Author> = []
+    @std.Json(omit_empty: true)
+    pub author: Option<Author> = .None
+    @std.Json(omit_empty: true)
+    pub tags: Vec<str> = []
+    @std.Json(omit_empty: true)
+    pub language: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub attachments: Vec<Attachment> = []
+}
+
+@derive(std.Json)
+pub struct Feed {
+    pub version: str = "https://jsonfeed.org/version/1.1"
+    pub title: str
+    pub items: Vec<Item>
+    @std.Json(omit_empty: true)
+    pub home_page_url: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub feed_url: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub description: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub user_comment: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub next_url: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub icon: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub favicon: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub authors: Vec<Author> = []
+    @std.Json(omit_empty: true)
+    pub author: Option<Author> = .None
+    @std.Json(omit_empty: true)
+    pub language: Option<str> = .None
+    @std.Json(omit_empty: true)
+    pub expired: Option<bool> = .None
+    @std.Json(omit_empty: true)
+    pub hubs: Vec<Hub> = []
+}
+
+pub fn generate(feed: Feed) -> str fails { feedkit.Error } {
+    let legacy = feed.version == "https://jsonfeed.org/version/1"
+    if !legacy && feed.version != "https://jsonfeed.org/version/1.1" {
+        fail .Configuration { message: "unknown JSON Feed version" }
+    }
+    for item in feed.items {
+        if item.id.is_empty() || (!item.content_text.is_some() && !item.content_html.is_some()) {
+            fail .Configuration { message: "JSON Feed items require id and content" }
+        }
+    }
+    if !legacy { return std.json.encode(feed) }
+    let copy = feed.clone()
+    copy.author = legacy_author(copy.authors, copy.author)?
+    copy.authors = []
+    for item in mut copy.items {
+        item.author = legacy_author(item.authors, item.author)?
+        item.authors = []
+    }
+    std.json.encode(copy)
+}
+
+priv fn legacy_author(authors: Vec<Author>, author: Option<Author>) -> Option<Author> fails { feedkit.Error } {
+    if authors.len() > 1 || (authors.len() == 1 && author.is_some()) {
+        fail .Configuration { message: "JSON Feed 1.0 allows a single author" }
+    }
+    if authors.len() == 1 { .Some(authors[0].clone()) } else { author.clone() }
+}
+
+priv fn append_value(mut record: feedkit.Record, key: str, value: std.json.Value, depth: u64) fails { feedkit.Error } {
+    if depth > 128 { fail .Limit { message: "JSON Feed nesting exceeds 128" } }
+    match value {
+        .Null => {}
+        .List { items } => {
+            for i in 0..items.len() { append_value(mut record, key, items.get(i), depth + 1)? }
+        }
+        .Object { .. } => record.append(key, .Record(object(value, depth + 1)?))
+        .Str { value: text } => record.append(key, .Text(text.clone()))
+        _ => record.append(key, .Text(value.encode()))
+    }
+}
+
+priv fn object(value: std.json.Value, depth: u64) -> feedkit.Record fails { feedkit.Error } {
+    let out = feedkit.Record.new()
+    let std.json.Value.Object { keys, values } = value else {
+        fail .Invalid { at: 0, message: "expected a JSON Feed object" }
+    }
+    if keys.len() > 4096 { fail .Limit { message: "too many JSON object members" } }
+    for i in 0..keys.len() {
+        let key = keys.get(i)
+        if depth == 0 && key == "items" { continue }
+        if depth <= 1 && key == "author" {
+            if !value.get_view("authors").is_some() { append_value(mut out, "authors", values.get(i), depth)? }
+        } else { append_value(mut out, key, values.get(i), depth)? }
+    }
+    move out
+}
+
+pub fn parse(input: str) -> feedkit.Parsed fails { feedkit.Error } {
+    parse_with_limit(input, 67108864)?
+}
+
+pub fn parse_with_limit(input: str, max_bytes: u64) -> feedkit.Parsed fails { feedkit.Error } {
+    if input.len() > max_bytes { fail .Limit { message: "JSON Feed exceeds max_bytes" } }
+    let start: u64 = if input.starts_with("\u{feff}") { 3 } else { 0 }
+    let root = std.json.Value.parse(input[start..]) catch {
+        bad => fail .Invalid { at: bad.offset(), message: "invalid JSON" }
+    }
+    let Option.Some(version) = root.get_view("version") else { fail .UnsupportedFormat }
+    let url = version.as_str() ?? ""
+    if url != "https://jsonfeed.org/version/1" && url != "https://jsonfeed.org/version/1.1" {
+        fail .UnsupportedFormat
+    }
+    let Option.Some(items) = root.get_view("items") else { fail .Invalid { at: 0, message: "missing items" } }
+    if !items.is_array() { fail .Invalid { at: 0, message: "items must be an array" } }
+    let entries: Vec<feedkit.Record> = []
+    for i in 0..items.len() {
+        let Option.Some(item) = items.at_view(i) else { continue }
+        entries.push(object(item, 1)?)
+    }
+    feedkit.Parsed { format: "json", feed: object(root, 0)?, entries: move entries,
+        document: feedkit.Document { source: input.clone(), nodes: [] } }
+}
+pub fn recognizes(input: str) -> bool {
+    let start: u64 = if input.starts_with("\u{feff}") { 3 } else { 0 }
+    for i in start..input.len() {
+        let c = input.byte(i)
+        if c != 32 && c != 9 && c != 10 && c != 13 { return c == '{' }
+    }
+    false
+}

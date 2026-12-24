@@ -1,0 +1,13 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:x="http://arxiv.org/schemas/atom">
+  <id>urn:feed:notes</id>
+  <title>Notebook</title>
+  <updated>2026-04-02T10:00:00Z</updated>
+  <author><name>Ada</name></author>
+  <entry>
+    <id>urn:note:1</id>
+    <title>Day one</title>
+    <updated>2026-04-02T10:00:00Z</updated>
+    <content>First observation</content>
+    <x:primary_category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/><x:doi>10.1234/example</x:doi>
+  </entry>
+</feed>

@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "RDF generation and legacy 0.9 input" {
+    provide { std.sys.Host } {
+        let input = sample("rdf/0.9.xml")?
+        assert parse(input)?.entries[0].text("title") == .Some("B")
+        let result = rss1.generate([writer.text("link", "https://example.com")], [[writer.text("link", "a"), writer.text("title", "News")]])?
+        assert parse(result)?.entries[0].text("rdf_about") == .Some("a")
+    }
+}

@@ -1,0 +1,24 @@
+namespace feedkit.feedpress
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "feedpress_")
+pub struct Fields {
+    pub link: Option<str>
+    @feedkit.Mapping(path: "newsletterId", key: "feedpress_newsletterId")
+    pub newsletter_id: Option<str>
+    pub locale: Option<str>
+    @feedkit.Mapping(path: "podcastId", key: "feedpress_podcastId")
+    pub podcast_id: Option<str>
+    @feedkit.Mapping(path: "cssFile", key: "feedpress_cssFile")
+    pub css_file: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "https://feed.press/xmlns", prefix: "feedpress", tolerant: true,
+        aliases: [
+            "https://feedpress.com/xmlns",
+            "https://feedpress.it/xmlns",
+        ]
+    })
+}

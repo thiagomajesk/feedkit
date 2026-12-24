@@ -1,0 +1,11 @@
+namespace feedkit
+
+test "OpenSearch retains pagination and query terms" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("atom/opensearch.xml", .OpenSearch)?
+        let search = opensearch.Fields.from_record(parsed.feed)
+        assert search.total_results == .Some(121)
+        assert search.start_index == .Some(11)
+        assert search.query[0].search_terms == .Some("blood feeds")
+    }
+}

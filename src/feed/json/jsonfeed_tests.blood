@@ -1,0 +1,33 @@
+namespace feedkit
+
+test "JSON Feed 1 and 1.1 preserve attachments and normalize authors" {
+    provide { std.sys.Host } {
+        let input = sample("json/1.0.json")?
+        let parsed = parse(input)?
+        assert parsed.format == "json"
+        assert parsed.feed.records("authors")[0].text("name") == .Some("Ada")
+        assert parsed.entries[0].texts("tags") == ["a","b"]
+        assert parsed.entries[0].records("attachments")[0].text("size_in_bytes") == .Some("12")
+        let generated = jsonfeed.generate(jsonfeed.Feed { title: "A & B", items: [jsonfeed.Item { id: "1", content_text: .Some("Hello") }] })?
+        assert parse(generated)?.entries[0].text("content_text") == .Some("Hello")
+        assert (try parse("{}")).is_err()
+    }
+}
+
+test "JSON Feed 1.1 authors take precedence over legacy author" {
+    provide { std.sys.Host } {
+        let input = sample("json/1.1.json")?
+        let result = parse(input)?
+        assert result.feed.records("authors")[0].text("name") == .Some("B")
+        assert result.feed.records("authors").len() == 1
+        assert result.entries[0].text("content_html") == .Some("<p>Olá</p>")
+        assert result.entries[0].records("authors")[0].text("name") == .Some("Lin")
+        assert (try parse("{\"version\":\"https://jsonfeed.org/version/1\",\"items\":{}}")).is_err()
+    }
+}
+
+test "JSON Feed byte limits apply before decoding" {
+    let input = "{\"version\":\"https://jsonfeed.org/version/1.1\",\"title\":\"News\",\"items\":[]}"
+    assert (try jsonfeed.parse_with_limit(input, input.len() - 1)).is_err()
+    assert jsonfeed.parse_with_limit(input, input.len())?.entries.is_empty()
+}

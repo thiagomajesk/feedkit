@@ -1,0 +1,9 @@
+namespace feedkit.bench
+
+priv fn generate(data: Fixture) -> str fails { feedkit.Error } {
+    match data {
+        .Xml(kind, head, entries) => feedkit.writer.generate(kind, head, entries, feedkit.writer.Options { validation_limits: limits() })?
+        .Json(feed) => feedkit.jsonfeed.generate(feed)?
+        .Opml(head, outlines) => feedkit.opml.generate(head, outlines)?
+    }
+}

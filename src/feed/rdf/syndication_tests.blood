@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Syndication reads publication frequency" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/syndication.xml", .Syndication)?
+        let schedule = syndication.Feed.from_record(parsed.feed)
+        assert schedule.update_period == .Some("hourly")
+        assert schedule.update_frequency == .Some("2")
+    }
+}

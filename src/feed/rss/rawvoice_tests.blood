@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "RawVoice reads rating text and TV attributes" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/rawvoice.xml", .RawVoice)?
+        let Option.Some(rating) = rawvoice.Fields.from_record(parsed.feed).rating else { assert false; return }
+        assert rating.tv == .Some("TV-G")
+        assert rating.value == .Some("General")
+    }
+}

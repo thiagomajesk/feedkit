@@ -1,0 +1,97 @@
+namespace feedkit.atom
+
+@derive(feedkit.Mapping)
+pub struct Feed {
+    @feedkit.Mapping(alias: "tagline")
+    pub subtitle: Option<str>
+    pub logo: Option<str>
+    pub icon: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Entry {
+    @feedkit.Mapping(alias: "issued")
+    pub published: Option<str>
+    pub summary: Option<str>
+    @feedkit.Mapping(preserve: true)
+    pub content: Option<str>
+    @feedkit.Mapping(path: "content", xml: true)
+    pub content_xml: Option<str>
+    @feedkit.Mapping(path: "content", attribute: "type")
+    pub content_type: Option<str>
+    @feedkit.Mapping(path: "content", attribute: "src")
+    pub content_src: Option<str>
+    pub source: Option<Common>
+}
+
+@derive(feedkit.Mapping)
+pub struct Common {
+    pub id: Option<str>
+    pub title: Option<str>
+    @feedkit.Mapping(path: "title", attribute: "type")
+    pub title_type: Option<str>
+    @feedkit.Mapping(path: "title", xml: true)
+    pub title_xml: Option<str>
+    @feedkit.Mapping(alias: "modified")
+    pub updated: Option<str>
+    @feedkit.Mapping(alias: "copyright")
+    pub rights: Option<str>
+    pub generator: Option<str>
+    @feedkit.Mapping(path: "link")
+    pub links: Vec<Link>
+    @feedkit.Mapping(path: "category")
+    pub categories: Vec<Category>
+    @feedkit.Mapping(path: "author")
+    pub authors: Vec<Person>
+    @feedkit.Mapping(path: "contributor")
+    pub contributors: Vec<Person>
+}
+
+@derive(feedkit.Mapping)
+pub struct Link {
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+    @feedkit.Mapping(path: "", attribute: "rel")
+    pub rel: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "hreflang")
+    pub hreflang: Option<str>
+    @feedkit.Mapping(path: "", attribute: "title")
+    pub title: Option<str>
+    @feedkit.Mapping(path: "", attribute: "length")
+    pub length: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Category {
+    @feedkit.Mapping(path: "", attribute: "term")
+    pub term: Option<str>
+    @feedkit.Mapping(path: "", attribute: "scheme")
+    pub scheme: Option<str>
+    @feedkit.Mapping(path: "", attribute: "label")
+    pub label: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Person {
+    pub name: Option<str>
+    pub email: Option<str>
+    @feedkit.Mapping(alias: "url")
+    pub uri: Option<str>
+}
+
+pub fn uri() -> str { "http://www.w3.org/2005/Atom" }
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri(), prefix: "atom", aliases: ["http://purl.org/atom/ns#"] })
+    rules.mapped_format<Feed, Entry>("atom1", feedkit.core.Layout { uri: uri(), feed: "feed", entry: "entry" })
+    // Atom links and other common metadata can also occur in RSS.
+    rules.namespace(uri()) { ns =>
+        ns.feed() { fields => Common.map(mut fields) }
+        ns.entry() { fields => Common.map(mut fields) }
+    }
+}
+
+pub fn generate(feed: Vec<feedkit.writer.Element>, entries: Vec<Vec<feedkit.writer.Element>>) -> str fails { feedkit.Error } {
+    feedkit.writer.generate(.Atom, feed, entries, feedkit.writer.Options {})?
+}

@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "ccREL retains attribution details" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/cc.xml", .Cc)?
+        let rights = cc.Fields.from_record(parsed.entries[0])
+        assert rights.attribution_name == .Some("Ada")
+        assert rights.attribution_url == .Some("https://example.org/ada")
+    }
+}

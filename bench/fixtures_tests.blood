@@ -1,0 +1,21 @@
+namespace feedkit.bench
+
+test "synthetic feeds grow by 256 bytes per entry across digit boundaries" {
+    for format in ["rss2", "rss1", "atom1", "json", "opml"] {
+        let before = generate(fixture(format, 9)?)?
+        let after = generate(fixture(format, 11)?)?
+        assert after.len() - before.len() == 512
+        assert after.len() >= 11 * 256
+        assert after.len() < 11 * 256 + 1024
+        let parsed = parse_input(after, format, "all")?
+        verify(parsed, format, 11, "all", true)?
+        if format != "json" {
+            let chunked = parse_input(after, format, "chunk256")?
+            assert chunked.entries == parsed.entries
+            assert chunked.feed == parsed.feed
+        }
+        if format != "opml" && format != "json" {
+            verify(parse_input(after, format, "base")?, format, 11, "base", true)?
+        }
+    }
+}

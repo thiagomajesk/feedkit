@@ -1,0 +1,9 @@
+namespace feedkit
+
+test "Slash distinguishes comment counts from links" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/slash.xml", .Slash)?
+        assert slash.Entry.from_record(parsed.entries[0]).comments == .Some("42")
+        assert parsed.entries[0].text("comments") == .Some("https://example.org/comments")
+    }
+}

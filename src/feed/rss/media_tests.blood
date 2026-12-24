@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Media RSS groups retain content dimensions and thumbnails" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/media.xml", .Media)?
+        let media_group = media.Fields.from_record(parsed.entries[0]).group[0]
+        assert media_group.content[0].width == .Some(640)
+        assert media_group.thumbnail[0].url == .Some("cover.jpg")
+    }
+}

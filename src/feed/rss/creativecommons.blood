@@ -1,0 +1,17 @@
+namespace feedkit.creativecommons
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "creativecommons_")
+pub struct Fields {
+    pub license: Vec<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://backend.userland.com/creativeCommonsRssModule", prefix: "creativecommons", tolerant: true,
+        aliases: [
+            "https://cyber.law.harvard.edu/rss/creativecommonsrssmodule.html",
+            "https://cyber.law.harvard.edu/rss/creativecommonsrssmodule",
+        ]
+    })
+}

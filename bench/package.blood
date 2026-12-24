@@ -1,0 +1,6 @@
+Package {
+    name: "feedkit.bench"
+    entry: "feedkit.bench.main"
+    caps: [.Env, .Fs, .Stdio]
+    deps: [Dep { name: "feedkit", source: .Path { path: ".." }, caps: [] }]
+}

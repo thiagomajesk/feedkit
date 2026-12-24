@@ -1,0 +1,25 @@
+namespace feedkit.feedburner
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "feedburner_")
+pub struct Feed {
+    pub info: Option<str>
+}
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "feedburner_")
+pub struct Entry {
+    @feedkit.Mapping(path: "origLink")
+    pub orig_link: Option<str>
+    @feedkit.Mapping(path: "origEnclosureLink")
+    pub orig_enclosure_link: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://rssnamespace.org/feedburner/ext/1.0"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "feedburner" })
+    rules.namespace(uri) { ns =>
+        ns.feed() { fields => Feed.map(mut fields) }
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

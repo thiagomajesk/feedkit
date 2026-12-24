@@ -1,0 +1,25 @@
+namespace feedkit.bench
+
+priv fn parse_input(input: str, format: str, mode: str) -> feedkit.Parsed fails { feedkit.Error } {
+    let selection: feedkit.Namespaces = if mode == "base" { .Only([]) } else { .All }
+    let reader = feedkit.Reader.with_namespaces(selection)
+    if mode == "all" || mode == "base" {
+        if format == "json" { return feedkit.jsonfeed.parse_with_limit(input, limits().max_bytes)? }
+        return reader.read(feedkit.parse_xml_with_limits(input, limits())?)?
+    }
+    let chunk: u64 = match mode {
+        "chunk256" => 256
+        "chunk4096" => 4096
+        "chunk65536" => 65536
+        _ => fail .Configuration { message: "unknown benchmark mode" }
+    }
+    let parser = feedkit.XmlParser.with_limits(limits())
+    let bytes = std.bytes.of_str(input)
+    let start: u64 = 0
+    while start < bytes.len() {
+        let end = std.num.min(start + chunk, bytes.len())
+        parser.push(bytes[start..end])?
+        start = end
+    }
+    reader.read(parser.finish()?)?
+}

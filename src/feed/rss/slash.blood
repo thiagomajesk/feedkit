@@ -1,0 +1,18 @@
+namespace feedkit.slash
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "slash_")
+pub struct Entry {
+    pub section: Option<str>
+    pub department: Option<str>
+    pub comments: Option<str>
+    pub hit_parade: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://purl.org/rss/1.0/modules/slash/"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "slash" })
+    rules.namespace(uri) { ns =>
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

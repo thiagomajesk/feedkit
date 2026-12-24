@@ -1,0 +1,8 @@
+namespace feedkit
+
+test "Dublin Core maps entry creators to authors" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/dc.xml", .Dc)?
+        assert dc.Entry.from_record(parsed.entries[0]).creator == ["Ada", "Lin"]
+    }
+}

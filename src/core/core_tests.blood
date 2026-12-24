@@ -1,0 +1,19 @@
+namespace feedkit.core
+
+test "native builders collect relative rules inside named scopes" {
+    let rules = Rules.new()
+    rules.namespace("urn:example") { ns =>
+        ns.feed() { feed => feed.content("title", "title") }
+        ns.entry() { entry =>
+            entry.content("creator", "authors")
+            entry.record("owner", "owner") { owner =>
+                owner.content("name", "name")
+                owner.attribute("", "email", "email")
+            }
+        }
+    }
+    assert rules.rules.len() == 3
+    assert rules.rules[1].scope == .Entry
+    assert rules.rules[1].path[0].uri == "urn:example"
+    assert rules.rules[2].children.len() == 2
+}

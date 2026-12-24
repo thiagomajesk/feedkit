@@ -1,0 +1,13 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:x="http://purl.org/syndication/thread/1.0">
+  <id>urn:feed:notes</id>
+  <title>Notebook</title>
+  <updated>2026-04-02T10:00:00Z</updated>
+  <author><name>Ada</name></author>
+  <entry>
+    <id>urn:note:1</id>
+    <title>Day one</title>
+    <updated>2026-04-02T10:00:00Z</updated>
+    <content>First observation</content>
+    <x:in-reply-to ref="urn:note:0" href="https://example.org/0"/><x:total>3</x:total>
+  </entry>
+</feed>

@@ -1,0 +1,16 @@
+namespace feedkit
+
+test "iTunes fixture preserves owner and nested category values" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss2_itunes.rss", .ITunes)?
+        let podcast = itunes.Feed.from_record(parsed.feed)
+        assert podcast.categories == ["Sports", "Wilderness"]
+        let Option.Some(owner) = podcast.owner else { assert false; return }
+        assert owner.email == .Some("mountainscape@icloud.com")
+        assert parsed.feed.text("itunes_author") == .Some("The Sunset Explorers")
+        assert parsed.feed.records("itunes_owner")[0].text("email") == .Some("mountainscape@icloud.com")
+        assert parsed.feed.texts("itunes_categories") == ["Sports", "Wilderness"]
+        assert parsed.entries[0].text("itunes_title") == .Some("Hiking Treks Trailer")
+        assert parsed.entries[0].text("itunes_duration") == .Some("1079")
+    }
+}

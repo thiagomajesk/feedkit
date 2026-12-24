@@ -1,0 +1,12 @@
+<rss version="2.0" xmlns:x="com-wordpress:feed-additions:1">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <x:site>123</x:site>
+    <item>
+      <title>Day one</title>
+      <x:post-id>456</x:post-id>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://podlove.org/simple-chapters">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <x:chapters version="1.2"><x:chapter start="00:00:00" title="Intro"/><x:chapter start="00:01:10" title="Q &amp; A"/></x:chapters>
+    </item>
+  </channel>
+</rss>

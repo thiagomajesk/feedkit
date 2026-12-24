@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<rss xmlns:a="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <title>News</title>
+    <link>https://example.org/</link>
+    <description>Updates</description>
+    <a:link rel="self" href="https://example.org/rss" type="application/rss+xml"/>
+    <item>
+      <title>Day one</title>
+    </item>
+  </channel>
+</rss>

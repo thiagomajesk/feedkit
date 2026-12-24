@@ -1,0 +1,15 @@
+namespace feedkit.content
+
+@derive(feedkit.Mapping)
+pub struct Entry {
+    @feedkit.Mapping(path: "encoded", preserve: true)
+    pub content: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://purl.org/rss/1.0/modules/content/"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "content" })
+    rules.namespace(uri) { ns =>
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

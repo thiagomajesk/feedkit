@@ -1,0 +1,17 @@
+namespace feedkit
+
+priv fn sample(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text("test/fixtures/$path")?
+}
+
+priv fn extension_fixture(path: str, ext: Extension) -> Parsed needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, Error } {
+    let input = sample(path)?
+    let selected = read(input, .Only([ext]))?
+    let base = read(input, .Only([]))?
+    assert !selected.entries.is_empty()
+    assert selected.feed != base.feed || selected.entries != base.entries
+    let all = parse(input)?
+    let excluded = read(input, .Except([ext]))?
+    assert all.feed != excluded.feed || all.entries != excluded.entries
+    move selected
+}

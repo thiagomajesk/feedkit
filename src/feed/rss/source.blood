@@ -1,0 +1,43 @@
+namespace feedkit.source
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "source_")
+pub struct Fields {
+    pub account: Vec<Account>
+    pub url: Option<str>
+    @feedkit.Mapping(path: "startDay", key: "source_startDay")
+    pub start_day: Option<str>
+    @feedkit.Mapping(path: "endDay", key: "source_endDay")
+    pub end_day: Option<str>
+    pub filename: Option<str>
+    pub likes: Option<str>
+    pub archive: Option<str>
+    @feedkit.Mapping(path: "subscriptionList", key: "source_subscriptionList")
+    pub subscription_list: Vec<str>
+    pub cloud: Option<str>
+    pub blogroll: Option<str>
+    pub r#self: Option<str>
+    @feedkit.Mapping(path: "localTime", key: "source_localTime")
+    pub local_time: Option<str>
+    pub markdown: Option<str>
+    pub outline: Vec<str>
+    @feedkit.Mapping(path: "linkFull", key: "source_linkFull")
+    pub link_full: Option<str>
+    @feedkit.Mapping(path: "inReplyTo", key: "source_inReplyTo")
+    pub in_reply_to: Option<str>
+    pub comments: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Account {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "service")
+    pub service: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://source.scripting.com/", prefix: "source", tolerant: true
+    })
+}

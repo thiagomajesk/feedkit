@@ -1,0 +1,20 @@
+namespace feedkit.app
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "app_")
+pub struct Fields {
+    pub edited: Option<str>
+    pub control: Option<Control>
+    pub draft: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Control {
+    pub draft: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.w3.org/2007/app", prefix: "app", tolerant: true
+    })
+}

@@ -1,0 +1,6 @@
+The XML files in test/fixtures contain RSS/Atom example documents and archived
+third-party feed content. Their respective publishers retain rights to their
+content. These files are used as parser compatibility fixtures.
+
+Feedkit is distributed under the license in LICENSE. The official Blood xml
+dependency remains under its own license in the dependency package.

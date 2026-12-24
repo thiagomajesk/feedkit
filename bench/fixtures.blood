@@ -1,0 +1,80 @@
+namespace feedkit.bench
+
+priv enum Fixture {
+    Xml(feedkit.writer.Format, Vec<feedkit.writer.Element>, Vec<Vec<feedkit.writer.Element>>)
+    Json(feedkit.jsonfeed.Feed)
+    Opml(feedkit.Record, Vec<feedkit.Record>)
+}
+
+priv fn fixture(format: str, count: u64) -> Fixture fails { feedkit.Error } {
+    // Measure the serialized cost of one more entry, including RDF sequence
+    // references and JSON separators. The fixed-width IDs keep it constant.
+    let one = generate(build(format, 1, "")?)?.len()
+    let two = generate(build(format, 2, "")?)?.len()
+    let overhead = two - one
+    if overhead > 256 { fail .Configuration { message: "entry exceeds byte budget" } }
+    let notes = "Notes from the field on coffee and tea. ".repeat(7)
+    let text = notes[..256 - overhead].clone()
+    build(format, count, text)?
+}
+
+priv fn limits() -> feedkit.Limits {
+    feedkit.Limits { max_bytes: 257000000, max_nodes: 7000100 }
+}
+
+priv fn build(format: str, count: u64, payload: str) -> Fixture fails { feedkit.Error } {
+    if format == "json" {
+        let items: Vec<feedkit.jsonfeed.Item> = []
+        for i in 1000000u64..1000000u64 + count {
+            items.push(feedkit.jsonfeed.Item {
+                id: "urn:note:$i", title: .Some("Note $i"), url: .Some("https://example.org/$i"),
+                content_text: .Some(payload.clone()), tags: ["travel", "food"],
+            })
+        }
+        return .Json(feedkit.jsonfeed.Feed { title: "Notebook", items: move items })
+    }
+    if format == "opml" {
+        let head = feedkit.Record.new()
+        head.append("title", .Text("Subscriptions"))
+        let outlines: Vec<feedkit.Record> = []
+        for i in 1000000u64..1000000u64 + count {
+            let item = feedkit.Record.new()
+            item.append("text", .Text("Coffee & tea $i"))
+            item.append("description", .Text(payload.clone()))
+            item.append("type", .Text("rss"))
+            item.append("xmlUrl", .Text("https://example.org/$i/feed"))
+            outlines.push(move item)
+        }
+        return .Opml(move head, move outlines)
+    }
+    let kind: feedkit.writer.Format = match format {
+        "rss2" => .Rss
+        "atom1" => .Atom
+        "rss1" => .Rdf
+        _ => fail .Configuration { message: "unknown benchmark format" }
+    }
+    let head: Vec<feedkit.writer.Element> = [feedkit.writer.text("title", "Notebook")]
+    if kind is .Atom {
+        head.push(feedkit.writer.text("id", "urn:notes"))
+        head.push(feedkit.writer.text("updated", "2026-01-01T00:00:00Z"))
+        head.push(feedkit.writer.Element { name: "author", children: [feedkit.writer.text("name", "Ada")] })
+    } else {
+        head.push(feedkit.writer.text("link", "https://example.org/"))
+        head.push(feedkit.writer.text("description", "Field notes"))
+    }
+    let entries: Vec<Vec<feedkit.writer.Element>> = []
+    for i in 1000000u64..1000000u64 + count {
+        let entry: Vec<feedkit.writer.Element> = [feedkit.writer.text("title", "Note $i")]
+        if kind is .Atom {
+            entry.push(feedkit.writer.text("id", "urn:note:$i"))
+            entry.push(feedkit.writer.text("updated", "2026-01-01T00:00:00Z"))
+            entry.push(feedkit.writer.text("content", payload))
+        } else {
+            entry.push(feedkit.writer.text("link", "https://example.org/$i"))
+            entry.push(feedkit.writer.text("description", payload))
+        }
+        entry.push(feedkit.writer.text("dc:creator", "Ada"))
+        entries.push(move entry)
+    }
+    .Xml(kind, move head, move entries)
+}

@@ -1,0 +1,13 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:x="http://a9.com/-/spec/opensearch/1.1/">
+  <id>urn:feed:notes</id>
+  <title>Notebook</title>
+  <updated>2026-04-02T10:00:00Z</updated>
+  <author><name>Ada</name></author>
+  <x:totalResults>121</x:totalResults><x:startIndex>11</x:startIndex><x:Query role="request" searchTerms="blood feeds"/>
+  <entry>
+    <id>urn:note:1</id>
+    <title>Day one</title>
+    <updated>2026-04-02T10:00:00Z</updated>
+    <content>First observation</content>
+  </entry>
+</feed>

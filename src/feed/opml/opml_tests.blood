@@ -1,0 +1,23 @@
+namespace feedkit
+
+test "OPML nested subscriptions round trip" {
+    provide { std.sys.Host } {
+        let input = sample("opml/1.0.opml")?
+        let parsed = parse(input)?
+        assert parsed.format == "opml"
+        assert parsed.entries[0].records("outlines")[0].text("xmlUrl") == .Some("https://example.org")
+        let generated = opml.generate(parsed.feed, parsed.entries)?
+        assert parse(generated)?.entries == parsed.entries
+    }
+}
+
+test "OPML 2 preserves outline order and subscription metadata" {
+    provide { std.sys.Host } {
+        let parsed = parse(sample("opml/2.0.opml")?)?
+        assert parsed.feed.text("title") == .Some("Reading list")
+        assert parsed.entries[0].text("text") == .Some("News")
+        let child = parsed.entries[1].records("outlines")[0]
+        assert child.text("category") == .Some("/Tech,/Science")
+        assert child.text("xmlUrl") == .Some("https://example.org/papers")
+    }
+}

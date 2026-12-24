@@ -1,0 +1,125 @@
+namespace feedkit
+
+test "RSS scopes retain entries and repeated values in document order" {
+    let rules = core.Rules.new()
+    rss2.register(mut rules)
+    let reader = Reader.with_rules(move rules)
+    let parsed = reader.parse("<rss version='2.0'><channel><title>News</title><item><title>First</title><category>A</category><category>B</category></item><item><title>Second</title></item></channel></rss>")?
+    assert parsed.format == "rss2"
+    assert parsed.feed.text("title") == .Some("News")
+    assert parsed.entries.len() == 2
+    assert parsed.entries[0].text("title") == .Some("First")
+    assert parsed.entries[0].texts("categories") == ["A", "B"]
+    assert parsed.entries[1].text("title") == .Some("Second")
+}
+
+test "one extension declaration works with RSS and Atom entry scopes" {
+    let rules = core.Rules.new()
+    rss2.register(mut rules)
+    atom.register(mut rules)
+    rules.namespace("urn:custom") { ns =>
+        ns.entry() { entry => entry.content("score", "score") }
+    }
+    let reader = Reader.with_rules(move rules)
+    let rss = reader.parse("<rss xmlns:x='urn:custom'><channel><item><x:score>7</x:score></item></channel></rss>")?
+    let atom = reader.parse("<feed xmlns='http://www.w3.org/2005/Atom' xmlns:other='urn:custom'><entry><other:score>8</other:score></entry></feed>")?
+    assert rss.entries[0].text("score") == .Some("7")
+    assert atom.entries[0].text("score") == .Some("8")
+}
+
+test "nested records keep each enclosure's attributes together" {
+    let rules = core.Rules.new()
+    rss2.register(mut rules)
+    let reader = Reader.with_rules(move rules)
+    let parsed = reader.parse("<rss><channel><item><enclosure url='one' length='1'/><enclosure url='two' length='2'/></item></channel></rss>")?
+    let enclosures = parsed.entries[0].records("enclosure")
+    assert enclosures.len() == 2
+    assert enclosures[0].text("url") == .Some("one")
+    assert enclosures[1].text("length") == .Some("2")
+}
+
+test "duplicate registration is idempotent and incompatible targets fail" {
+    let rules = core.Rules.new()
+    rss2.register(mut rules)
+    rss2.register(mut rules)
+    let reader = Reader.with_rules(rules.clone())
+    let parsed = reader.parse("<rss><channel><title>One</title></channel></rss>")?
+    assert parsed.feed.texts("title") == ["One"]
+    rules.namespace("") { ns =>
+        ns.feed() { feed => feed.record("title", "title") { title => title.content("", "value") } }
+    }
+    let invalid = Reader.with_rules(move rules)
+    assert (try invalid.parse("<rss><channel/></rss>")).is_err()
+}
+
+test "qualified attribute declarations compose inside nested records" {
+    let rules = core.Rules.new()
+    rss2.register(mut rules)
+    rules.namespace("urn:outer") { ns =>
+        ns.entry() { entry =>
+            entry.record("card", "card") { card =>
+                card.attribute_ns("", Name { uri: "http://www.w3.org/XML/1998/namespace", local: "lang" }, "language")
+                card.namespace("urn:inner") { inner => inner.content("label", "label") }
+            }
+        }
+    }
+    let reader = Reader.with_rules(move rules)
+    let parsed = reader.parse("<rss xmlns:a='urn:outer' xmlns:b='urn:inner'><channel><item><a:card xml:lang='pt'><b:label>Olá</b:label></a:card></item></channel></rss>")?
+    let cards = parsed.entries[0].records("card")
+    assert cards[0].text("language") == .Some("pt")
+    assert cards[0].text("label") == .Some("Olá")
+}
+
+test "unsupported formats and malformed declarations fail explicitly" {
+    assert (try parse("<html/>")).is_err()
+    let rules = core.Rules.new()
+    rules.format("bad", core.Layout { feed: "", entry: "item" })
+    assert (try Reader.with_rules(move rules).parse("<rss/>")).is_err()
+    let invalid = core.Rules.new()
+    rss2.register(mut invalid)
+    invalid.namespace("urn:x") { ns => ns.entry() { e => e.content("x:title", "title") } }
+    assert (try Reader.with_rules(move invalid).parse("<rss><channel/></rss>")).is_err()
+}
+
+test "conflicting extractors cannot depend on namespace registration order" {
+    let rules = core.Rules.new()
+    rss2.register(mut rules)
+    rules.namespace("") { ns => ns.entry() { e =>
+        e.content("title", "ambiguous")
+        e.attribute("title", "label", "ambiguous")
+    } }
+    let reader = Reader.with_rules(move rules)
+    assert (try reader.parse("<rss><channel><item><title label='B'>A</title></item></channel></rss>")).is_err()
+}
+
+test "multiple channels are rejected rather than silently selecting a feed" {
+    assert (try parse("<rss><channel/><channel/></rss>")).is_err()
+}
+
+test "chunked document can be passed directly to a configured reader" {
+    let parser = XmlParser.new()
+    parser.push(b"<rss><channel><item><tit")?
+    parser.push(b"le>Chunked</title></item></channel></rss>")?
+    let parsed = Reader.standard().read(parser.finish()?)?
+    assert parsed.entries[0].text("title") == .Some("Chunked")
+}
+
+test "read selects extensions without a per-entry conversion" {
+    let rss = "<rss xmlns:d='http://purl.org/dc/elements/1.1/' xmlns:s='http://purl.org/rss/1.0/modules/slash/'><channel><item><title>News</title><d:creator>Ada</d:creator><s:comments>2</s:comments></item></channel></rss>"
+    let selected = read(rss, .Only([.Dc]))?
+    assert selected.entries[0].text("title") == .Some("News")
+    assert selected.entries[0].text("author") == .Some("Ada")
+    assert selected.entries[0].text("slash_comments") == .None
+    let excluded = read(rss, .Except([.Dc]))?
+    assert excluded.entries[0].text("author") == .None
+    assert excluded.entries[0].text("slash_comments") == .Some("2")
+    let all = read(rss, .All)?
+    assert all.entries[0].text("author") == .Some("Ada")
+    assert all.entries[0].text("slash_comments") == .Some("2")
+}
+
+test "read keeps Atom with no extensions enabled" {
+    let parsed = read("<feed xmlns='http://www.w3.org/2005/Atom'><entry><title>News</title></entry></feed>", .Only([]))?
+    assert parsed.format == "atom1"
+    assert parsed.entries[0].text("title") == .Some("News")
+}

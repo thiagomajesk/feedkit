@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Administrative metadata retains generator resources" {
+    provide { std.sys.Host } {
+        let parsed = read(sample("rdf/admin.xml")?, .Only([.Admin, .Rdf]))?
+        let excluded = read(sample("rdf/admin.xml")?, .Except([.Admin]))?
+        assert excluded.feed.records("admin_generatorAgent").is_empty()
+        assert parsed.feed.records("admin_generatorAgent")[0].text("rdf_resource") == .Some("https://example.org/generator")
+    }
+}

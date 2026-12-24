@@ -1,0 +1,329 @@
+namespace feedkit
+
+/// An XML name is identified by its namespace URI and local name.
+@derive(Eq, Show)
+pub struct Name { pub uri: str, pub local: str }
+
+pub struct Attribute { pub name: Name, pub value: str }
+pub enum Part { Text(str), Child(u64) }
+pub struct Node {
+    pub name: Name
+    pub qualified: str
+    pub attributes: Vec<Attribute>
+    pub parts: Vec<Part>
+    pub start: u64
+    pub inner_start: u64
+    pub inner_end: u64
+    pub end: u64
+}
+
+/// The complete source and expanded-name tree, including unknown extensions.
+pub struct Document { pub source: str, pub nodes: Vec<Node> }
+
+/// Parser failures, including offsets where available.
+@derive(Show)
+pub enum Error {
+    Xml(xml.Error)
+    Invalid { at: u64, message: str }
+    Limit { message: str }
+    Configuration { message: str }
+    UnsupportedFormat
+}
+
+@derive(Copy)
+pub struct Limits {
+    pub max_bytes: u64 = 67108864
+    pub max_nodes: u64 = 250000
+    pub max_depth: u64 = 128
+    pub max_buffer_bytes: u64 = 33554432
+    pub max_attributes: u64 = 256
+}
+
+priv struct Binding { prefix: str, uri: str }
+priv struct Frame { node: u64, bindings: Vec<Binding> }
+priv struct RawAttribute { name: str, value: str }
+priv struct Event {
+    kind: xml.TokenKind
+    name: str
+    attributes: Vec<RawAttribute>
+    text: str
+    start: u64
+    end: u64
+}
+
+/// Incremental XML input; the document remains in memory until finish.
+pub struct XmlParser {
+    priv scanner: xml.Scanner
+    priv source: std.bytes.Bytes
+    priv nodes: Vec<Node>
+    priv stack: Vec<Frame>
+    priv limits: Limits
+    priv fallback: Vec<Binding> = []
+    priv forgiving: bool = false
+    priv closed: bool
+    priv poisoned: bool
+}
+
+pub fn XmlParser.new() -> XmlParser { XmlParser.with_limits(Limits {}) }
+
+pub fn XmlParser.with_limits(limits: Limits) -> XmlParser {
+    XmlParser {
+        scanner: xml.Scanner.with_options(xml.Options {
+            max_buffer_bytes: limits.max_buffer_bytes,
+            max_attributes: limits.max_attributes,
+            ..xml.Options.standard()
+        }), source: std.bytes.Bytes.new(),
+        nodes: [], stack: [], limits, closed: false, poisoned: false,
+    }
+}
+
+pub fn XmlParser.push(mut p: XmlParser, chunk: [u8]) fails { Error } {
+    if p.closed || p.poisoned { fail .Invalid { at: p.source.len(), message: "parser is closed or failed" } }
+    if chunk.len() > p.limits.max_bytes || p.source.len() > p.limits.max_bytes - chunk.len() {
+        fail .Limit { message: "input exceeds max_bytes" }
+    }
+    p.scanner.try_push(chunk) catch {
+        xml.Error.TooLarge { at, cap } => fail .Xml(.TooLarge { at, cap }),
+        e => { p.poisoned = true; fail .Xml(e) },
+    }
+    p.source.push_bytes(chunk)
+    p.drain()?
+}
+
+pub fn XmlParser.finish(mut p: XmlParser) -> Document fails { Error } {
+    if p.closed || p.poisoned { fail .Invalid { at: p.source.len(), message: "parser is closed or failed" } }
+    p.scanner.finish()
+    p.drain()?
+    p.closed = true
+    if p.forgiving {
+        while !p.stack.is_empty() {
+            let frame = p.stack.pop() ?? Frame { node: 0, bindings: [] }
+            p.nodes[frame.node].inner_end = p.source.len()
+            p.nodes[frame.node].end = p.source.len()
+        }
+    }
+    if !p.stack.is_empty() || p.nodes.is_empty() {
+        fail .Invalid { at: p.source.len(), message: "expected one complete root element" }
+    }
+    let source = p.source.to_str() catch { _ => fail .Invalid { at: 0, message: "invalid UTF8" } }
+    Document { source: move source, nodes: std.mem.take(mut p.nodes) }
+}
+
+pub fn parse_xml(input: str) -> Document fails { Error } {
+    parse_xml_with_limits(input, Limits {})?
+}
+
+pub fn parse_xml_with_limits(input: str, limits: Limits) -> Document fails { Error } {
+    parse_document(input, false, limits, [])?
+}
+
+priv fn parse_document(input: str, forgiving: bool, limits: Limits, move fallback: Vec<Binding>) -> Document fails { Error } {
+    let parser = XmlParser.with_limits(limits)
+    parser.forgiving = forgiving
+    parser.fallback = move fallback
+    let bytes = std.bytes.of_str(input)
+    let pos: u64 = 0
+    while pos < bytes.len() {
+        let end = std.num.min(pos + 16384, bytes.len())
+        parser.push(bytes[pos..end])?
+        pos = end
+    }
+    parser.finish()?
+}
+
+pub fn Document.text(d: Document, node: u64) -> str {
+    let out = ""
+    for part in d.nodes[node].parts {
+        match part {
+            .Text(value) => out.push(value),
+            .Child(child) => out.push(d.text(child)),
+        }
+    }
+    move out
+}
+
+pub fn Document.inner_xml(d: Document, node: u64) -> str {
+    let n = d.nodes[node]
+    d.source[n.inner_start..n.inner_end].clone()
+}
+
+pub fn Document.children(d: Document, node: u64) -> Vec<u64> {
+    let children: Vec<u64> = []
+    for part in d.nodes[node].parts {
+        if part is .Child(child) { children.push(child) }
+    }
+    move children
+}
+
+priv fn XmlParser.drain(mut p: XmlParser) fails { Error } {
+    loop {
+        let step = p.scanner.next() catch { e => { p.poisoned = true; fail .Xml(e) } }
+        match step {
+            .Token(token) => {
+                let base = p.scanner.offset() - token.end
+                let event = read_event(token, p.scanner.buffer(), base, p.forgiving) catch { e => { p.poisoned = true; fail e } }
+                p.accept(event) catch { e => { p.poisoned = true; fail e } }
+            },
+            .NeedMore | .Eof => break,
+        }
+    }
+}
+
+priv fn read_event(token: xml.Token, buf: [u8], base: u64, forgiving: bool) -> Event fails { Error } {
+    let attributes: Vec<RawAttribute> = []
+    if token.kind == .StartTag || token.kind == .EmptyTag {
+        let attrs = token.attrs(buf)
+        while attrs.next(buf) is .Some(attr) {
+            let raw = literal(attr.raw_value(buf)).replace("\n", " ").replace("\t", " ")
+            attributes.push(RawAttribute {
+                name: xml.decode(attr.qualified(buf)),
+                value: decoded(raw, base + token.start, forgiving)?,
+            })
+        }
+    }
+    let text = match token.kind {
+        .Text => decoded(literal(token.content(buf)), base + token.start, forgiving)?,
+        .Cdata => literal(token.content(buf)),
+        _ => "",
+    }
+    Event {
+        kind: token.kind, name: xml.decode(token.qualified(buf)), attributes: move attributes,
+        text: move text,
+        start: base + token.start, end: base + token.end,
+    }
+}
+
+priv fn literal(bytes: [u8]) -> str {
+    let text = std.text.from_utf8_slice(bytes) ?? ""
+    text.replace("\r\n", "\n").replace("\r", "\n")
+}
+
+priv fn decoded(text: str, at: u64, forgiving: bool) -> str fails { Error } {
+    if forgiving { return xml.decode(std.bytes.of_str(text)) }
+    let pos: u64 = 0
+    while pos < text.len() {
+        if text.byte(pos) != '&' { pos += 1; continue }
+        let end = text.find_from(";", pos) catch { _ => fail .Invalid { at: at + pos, message: "unterminated entity reference" } }
+        let reference: str = text[pos..end + 1]
+        if xml.decode(std.bytes.of_str(reference)) == reference {
+            fail .Invalid { at: at + pos, message: "undefined entity or invalid character reference" }
+        }
+        pos = end + 1
+    }
+    xml.decode(std.bytes.of_str(text))
+}
+
+priv fn XmlParser.accept(mut p: XmlParser, event: Event) fails { Error } {
+    match event.kind {
+        .StartTag | .EmptyTag => p.open(event)?,
+        .EndTag => {
+            if p.forgiving {
+                let depth = p.stack.len()
+                while depth > 0 {
+                    if std.text.eq_ignore_ascii_case(p.nodes[p.stack[depth - 1].node].qualified, event.name) { break }
+                    depth -= 1
+                }
+                if depth == 0 { return }
+                while p.stack.len() > depth {
+                    let missing = p.stack.pop() ?? Frame { node: 0, bindings: [] }
+                    p.nodes[missing.node].inner_end = event.start
+                    p.nodes[missing.node].end = event.start
+                }
+            }
+            if p.stack.is_empty() { fail .Invalid { at: event.start, message: "unexpected closing tag" } }
+            let frame = p.stack.pop() ?? Frame { node: 0, bindings: [] }
+            if !p.forgiving && p.nodes[frame.node].qualified != event.name {
+                fail .Invalid { at: event.start, message: "mismatched closing tag" }
+            }
+            p.nodes[frame.node].inner_end = event.start
+            p.nodes[frame.node].end = event.end
+        },
+        .Text | .Cdata => {
+            if p.stack.is_empty() {
+                let text = if event.start == 0 { event.text.replace("\u{feff}", "") } else { event.text.clone() }
+                if !text.trim().is_empty() || event.kind == .Cdata {
+                    fail .Invalid { at: event.start, message: "text outside root element" }
+                }
+            } else {
+                let parent = p.stack[p.stack.len() - 1].node
+                p.nodes[parent].parts.push(.Text(event.text.clone()))
+            }
+        },
+        .Declaration => fail .Invalid { at: event.start, message: "DTD and declarations are not supported" },
+        .Comment | .Pi => {},
+    }
+}
+
+priv fn XmlParser.open(mut p: XmlParser, event: Event) fails { Error } {
+    if p.stack.is_empty() && !p.nodes.is_empty() {
+        fail .Invalid { at: event.start, message: "multiple root elements" }
+    }
+    if p.nodes.len() >= p.limits.max_nodes || p.stack.len() >= p.limits.max_depth {
+        fail .Limit { message: "document exceeds max_nodes or max_depth" }
+    }
+    let bindings: Vec<Binding> = if p.stack.is_empty() {
+        [Binding { prefix: "xml", uri: "http://www.w3.org/XML/1998/namespace" }]
+    } else { p.stack[p.stack.len() - 1].bindings.clone() }
+    for attr in event.attributes {
+        if attr.name == "xmlns" { bind(mut bindings, "", attr.value, event.start)? }
+        else if attr.name.starts_with("xmlns:") {
+            let prefix = attr.name[6..].clone()
+            bind(mut bindings, prefix, attr.value, event.start)?
+        }
+    }
+    let name = expand(event.name, bindings, p.fallback, true, event.start)?
+    let attributes: Vec<Attribute> = []
+    for attr in event.attributes {
+        if attr.name != "xmlns" && !attr.name.starts_with("xmlns:") {
+            let attr_name = expand(attr.name, bindings, p.fallback, false, event.start)?
+            for previous in attributes {
+                if previous.name == attr_name { fail .Invalid { at: event.start, message: "duplicate expanded attribute name" } }
+            }
+            attributes.push(Attribute { name: move attr_name, value: attr.value.clone() })
+        }
+    }
+    let index = p.nodes.len()
+    if !p.stack.is_empty() {
+        let parent = p.stack[p.stack.len() - 1].node
+        p.nodes[parent].parts.push(.Child(index))
+    }
+    p.nodes.push(Node {
+        name: move name, qualified: event.name.clone(), attributes: move attributes, parts: [],
+        start: event.start, inner_start: event.end, inner_end: event.end, end: event.end,
+    })
+    if event.kind == .StartTag { p.stack.push(Frame { node: index, bindings: move bindings }) }
+}
+
+priv fn bind(mut bindings: Vec<Binding>, prefix: str, uri: str, at: u64) fails { Error } {
+    let xml_uri = "http://www.w3.org/XML/1998/namespace"
+    if prefix == "xmlns" || uri == "http://www.w3.org/2000/xmlns/" ||
+       (prefix == "xml" && uri != xml_uri) || (prefix != "xml" && uri == xml_uri) ||
+       (!prefix.is_empty() && uri.is_empty()) || prefix.contains(":") {
+        fail .Invalid { at, message: "invalid namespace binding" }
+    }
+    for b in mut bindings {
+        if b.prefix == prefix { b.uri = uri.clone(); return }
+    }
+    bindings.push(Binding { prefix: prefix.clone(), uri: uri.clone() })
+}
+
+priv fn expand(qualified: str, bindings: Vec<Binding>, fallback: Vec<Binding>, element: bool, at: u64) -> Name fails { Error } {
+    let parts = qualified.split(":")
+    if parts.len() > 2 || parts[0].is_empty() || (parts.len() == 2 && parts[1].is_empty()) {
+        fail .Invalid { at, message: "invalid qualified name" }
+    }
+    let prefix = if parts.len() == 2 { parts[0].clone() } else { "" }
+    let local = parts[parts.len() - 1].clone()
+    if !prefix.is_empty() || element {
+        for binding in bindings {
+            if binding.prefix == prefix { return Name { uri: binding.uri.clone(), local: move local } }
+        }
+        if !prefix.is_empty() {
+            for b in fallback {
+                if b.prefix == prefix { return Name { uri: b.uri.clone(), local: move local } }
+            }
+            fail .Invalid { at, message: "unbound namespace prefix" }
+        }
+    }
+    Name { uri: "", local: move local }
+}

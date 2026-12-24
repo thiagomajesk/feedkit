@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <comments>https://example.org/comments</comments><x:comments>42</x:comments>
+    </item>
+  </channel>
+</rss>

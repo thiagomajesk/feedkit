@@ -1,0 +1,93 @@
+namespace feedkit.dcterms
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "dcterms_")
+pub struct Fields {
+    pub abstract: Vec<str>
+    @feedkit.Mapping(path: "accessRights", key: "dcterms_accessRights")
+    pub access_rights: Vec<str>
+    @feedkit.Mapping(path: "accrualMethod", key: "dcterms_accrualMethod")
+    pub accrual_method: Vec<str>
+    @feedkit.Mapping(path: "accrualPeriodicity", key: "dcterms_accrualPeriodicity")
+    pub accrual_periodicity: Vec<str>
+    @feedkit.Mapping(path: "accrualPolicy", key: "dcterms_accrualPolicy")
+    pub accrual_policy: Vec<str>
+    pub alternative: Vec<str>
+    pub audience: Vec<str>
+    pub available: Vec<str>
+    @feedkit.Mapping(path: "bibliographicCitation", key: "dcterms_bibliographicCitation")
+    pub bibliographic_citation: Vec<str>
+    @feedkit.Mapping(path: "conformsTo", key: "dcterms_conformsTo")
+    pub conforms_to: Vec<str>
+    pub contributor: Vec<str>
+    pub coverage: Vec<str>
+    pub created: Vec<str>
+    pub creator: Vec<str>
+    @feedkit.Mapping(path: "dateAccepted", key: "dcterms_dateAccepted")
+    pub date_accepted: Vec<str>
+    @feedkit.Mapping(path: "dateCopyrighted", key: "dcterms_dateCopyrighted")
+    pub date_copyrighted: Vec<str>
+    pub date: Vec<str>
+    @feedkit.Mapping(path: "dateSubmitted", key: "dcterms_dateSubmitted")
+    pub date_submitted: Vec<str>
+    pub description: Vec<str>
+    @feedkit.Mapping(path: "educationLevel", key: "dcterms_educationLevel")
+    pub education_level: Vec<str>
+    pub extent: Vec<str>
+    pub format: Vec<str>
+    @feedkit.Mapping(path: "hasFormat", key: "dcterms_hasFormat")
+    pub has_format: Vec<str>
+    @feedkit.Mapping(path: "hasPart", key: "dcterms_hasPart")
+    pub has_part: Vec<str>
+    @feedkit.Mapping(path: "hasVersion", key: "dcterms_hasVersion")
+    pub has_version: Vec<str>
+    pub identifier: Vec<str>
+    @feedkit.Mapping(path: "instructionalMethod", key: "dcterms_instructionalMethod")
+    pub instructional_method: Vec<str>
+    @feedkit.Mapping(path: "isFormatOf", key: "dcterms_isFormatOf")
+    pub is_format_of: Vec<str>
+    @feedkit.Mapping(path: "isPartOf", key: "dcterms_isPartOf")
+    pub is_part_of: Vec<str>
+    @feedkit.Mapping(path: "isReferencedBy", key: "dcterms_isReferencedBy")
+    pub is_referenced_by: Vec<str>
+    @feedkit.Mapping(path: "isReplacedBy", key: "dcterms_isReplacedBy")
+    pub is_replaced_by: Vec<str>
+    @feedkit.Mapping(path: "isRequiredBy", key: "dcterms_isRequiredBy")
+    pub is_required_by: Vec<str>
+    pub issued: Vec<str>
+    @feedkit.Mapping(path: "isVersionOf", key: "dcterms_isVersionOf")
+    pub is_version_of: Vec<str>
+    pub language: Vec<str>
+    pub license: Vec<str>
+    pub mediator: Vec<str>
+    pub medium: Vec<str>
+    pub modified: Vec<str>
+    pub provenance: Vec<str>
+    pub publisher: Vec<str>
+    pub references: Vec<str>
+    pub relation: Vec<str>
+    pub replaces: Vec<str>
+    pub r#requires: Vec<str>
+    pub rights: Vec<str>
+    @feedkit.Mapping(path: "rightsHolder", key: "dcterms_rightsHolder")
+    pub rights_holder: Vec<str>
+    pub source: Vec<str>
+    pub spatial: Vec<str>
+    pub subject: Vec<str>
+    @feedkit.Mapping(path: "tableOfContents", key: "dcterms_tableOfContents")
+    pub table_of_contents: Vec<str>
+    pub temporal: Vec<str>
+    pub title: Vec<str>
+    pub type: Vec<str>
+    pub valid: Vec<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://purl.org/dc/terms/", prefix: "dcterms", tolerant: true,
+        aliases: [
+            "https://dublincore.org/documents/dcmi-terms",
+            "https://dublincore.org/specifications/dublin-core/dcmi-terms",
+        ]
+    })
+}

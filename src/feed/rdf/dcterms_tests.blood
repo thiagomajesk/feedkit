@@ -1,0 +1,8 @@
+namespace feedkit
+
+test "Dublin Core Terms preserve repeated identifiers" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/dcterms.xml", .DcTerms)?
+        assert dcterms.Fields.from_record(parsed.entries[0]).identifier == ["urn:a", "urn:b"]
+    }
+}

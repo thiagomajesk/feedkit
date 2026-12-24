@@ -1,0 +1,367 @@
+namespace feedkit.media
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "media_")
+pub struct Fields {
+    pub group: Vec<Group>
+    pub content: Vec<Content>
+    pub title: Option<str>
+    pub description: Option<str>
+    pub keywords: Option<str>
+    pub thumbnail: Vec<Thumbnail>
+    pub category: Vec<Category>
+    pub rating: Vec<Rating>
+    pub credit: Vec<Credit>
+    pub hash: Vec<Hash>
+    pub player: Option<Player>
+    pub copyright: Option<str>
+    pub text: Vec<Text>
+    pub restriction: Vec<Restriction>
+    pub community: Option<Community>
+    pub comments: Option<Comments>
+    pub embed: Option<Embed>
+    pub responses: Option<Responses>
+    @feedkit.Mapping(path: "backLinks", key: "media_backLinks")
+    pub back_links: Option<BackLinks>
+    pub price: Vec<Price>
+    pub license: Vec<License>
+    @feedkit.Mapping(path: "subTitle", key: "media_subTitle")
+    pub sub_title: Vec<Subtitle>
+    @feedkit.Mapping(path: "peerLink", key: "media_peerLink")
+    pub peer_link: Vec<Peer>
+    pub location: Vec<Location>
+    pub rights: Option<Rights>
+    pub scenes: Option<Scenes>
+    pub status: Option<Status>
+}
+
+@derive(feedkit.Mapping)
+pub struct Group {
+    pub content: Vec<Content>
+    pub title: Option<str>
+    pub description: Option<str>
+    pub keywords: Option<str>
+    pub thumbnail: Vec<Thumbnail>
+    pub category: Vec<Category>
+    pub rating: Vec<Rating>
+    pub credit: Vec<Credit>
+    pub hash: Vec<Hash>
+    pub player: Option<Player>
+    pub copyright: Option<str>
+    pub text: Vec<Text>
+    pub restriction: Vec<Restriction>
+    pub community: Option<Community>
+    pub comments: Option<Comments>
+    pub embed: Option<Embed>
+    pub responses: Option<Responses>
+    @feedkit.Mapping(path: "backLinks", key: "backLinks")
+    pub back_links: Option<BackLinks>
+    pub price: Vec<Price>
+    pub license: Vec<License>
+    @feedkit.Mapping(path: "subTitle", key: "subTitle")
+    pub sub_title: Vec<Subtitle>
+    @feedkit.Mapping(path: "peerLink", key: "peerLink")
+    pub peer_link: Vec<Peer>
+    pub location: Vec<Location>
+    pub rights: Option<Rights>
+    pub scenes: Option<Scenes>
+    pub status: Option<Status>
+}
+
+@derive(feedkit.Mapping)
+pub struct Content {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "fileSize", key: "fileSize")
+    pub file_size: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "medium")
+    pub medium: Option<str>
+    @feedkit.Mapping(path: "", attribute: "isDefault", key: "isDefault")
+    pub is_default: Option<bool>
+    @feedkit.Mapping(path: "", attribute: "expression")
+    pub expression: Option<str>
+    @feedkit.Mapping(path: "", attribute: "bitrate")
+    pub bitrate: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "framerate")
+    pub framerate: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "samplingrate")
+    pub samplingrate: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "channels")
+    pub channels: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "duration")
+    pub duration: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "height")
+    pub height: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "width")
+    pub width: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "lang")
+    pub lang: Option<str>
+    pub title: Option<str>
+    pub description: Option<str>
+    pub keywords: Option<str>
+    pub thumbnail: Vec<Thumbnail>
+    pub category: Vec<Category>
+    pub rating: Vec<Rating>
+    pub credit: Vec<Credit>
+    pub hash: Vec<Hash>
+    pub player: Option<Player>
+    pub copyright: Option<str>
+    pub text: Vec<Text>
+    pub restriction: Vec<Restriction>
+    pub community: Option<Community>
+    pub comments: Option<Comments>
+    pub embed: Option<Embed>
+    pub responses: Option<Responses>
+    @feedkit.Mapping(path: "backLinks", key: "backLinks")
+    pub back_links: Option<BackLinks>
+    pub price: Vec<Price>
+    pub license: Vec<License>
+    @feedkit.Mapping(path: "subTitle", key: "subTitle")
+    pub sub_title: Vec<Subtitle>
+    @feedkit.Mapping(path: "peerLink", key: "peerLink")
+    pub peer_link: Vec<Peer>
+    pub location: Vec<Location>
+    pub rights: Option<Rights>
+    pub scenes: Option<Scenes>
+    pub status: Option<Status>
+}
+
+@derive(feedkit.Mapping)
+pub struct Thumbnail {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "height")
+    pub height: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "width")
+    pub width: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "time")
+    pub time: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Category {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "scheme")
+    pub scheme: Option<str>
+    @feedkit.Mapping(path: "", attribute: "label")
+    pub label: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Rating {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "scheme")
+    pub scheme: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Credit {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "role")
+    pub role: Option<str>
+    @feedkit.Mapping(path: "", attribute: "scheme")
+    pub scheme: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Hash {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "algo")
+    pub algo: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Player {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "height")
+    pub height: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "width")
+    pub width: Option<u64>
+}
+
+@derive(feedkit.Mapping)
+pub struct Text {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "lang")
+    pub lang: Option<str>
+    @feedkit.Mapping(path: "", attribute: "start")
+    pub start: Option<str>
+    @feedkit.Mapping(path: "", attribute: "end")
+    pub end: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Restriction {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "relationship")
+    pub relationship: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Community {
+    @feedkit.Mapping(path: "starRating", key: "starRating")
+    pub star_rating: Option<Stars>
+    pub statistics: Option<Statistics>
+    pub tags: Option<str>
+}
+
+@derive(feedkit.Mapping, Copy)
+pub struct Stars {
+    @feedkit.Mapping(path: "", attribute: "average")
+    pub average: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "count")
+    pub count: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "min")
+    pub min: Option<f64>
+    @feedkit.Mapping(path: "", attribute: "max")
+    pub max: Option<f64>
+}
+
+@derive(feedkit.Mapping, Copy)
+pub struct Statistics {
+    @feedkit.Mapping(path: "", attribute: "views")
+    pub views: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "favorites")
+    pub favorites: Option<u64>
+}
+
+@derive(feedkit.Mapping)
+pub struct Comments {
+    pub comment: Vec<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Embed {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "width")
+    pub width: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "height")
+    pub height: Option<u64>
+    pub param: Vec<Param>
+}
+
+@derive(feedkit.Mapping)
+pub struct Param {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "name")
+    pub name: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Responses {
+    pub response: Vec<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct BackLinks {
+    @feedkit.Mapping(path: "backLink", key: "backLink")
+    pub back_link: Vec<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Price {
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "info")
+    pub info: Option<str>
+    @feedkit.Mapping(path: "", attribute: "price")
+    pub price: Option<str>
+    @feedkit.Mapping(path: "", attribute: "currency")
+    pub currency: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct License {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Subtitle {
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "lang")
+    pub lang: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Peer {
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Location {
+    @feedkit.Mapping(path: "", attribute: "description")
+    pub description: Option<str>
+    @feedkit.Mapping(path: "", attribute: "start")
+    pub start: Option<str>
+    @feedkit.Mapping(path: "", attribute: "end")
+    pub end: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Rights {
+    @feedkit.Mapping(path: "", attribute: "status")
+    pub status: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Scenes {
+    pub scene: Vec<Scene>
+}
+
+@derive(feedkit.Mapping)
+pub struct Scene {
+    @feedkit.Mapping(path: "sceneTitle", key: "sceneTitle")
+    pub scene_title: Option<str>
+    @feedkit.Mapping(path: "sceneDescription", key: "sceneDescription")
+    pub scene_description: Option<str>
+    @feedkit.Mapping(path: "sceneStartTime", key: "sceneStartTime")
+    pub scene_start_time: Option<str>
+    @feedkit.Mapping(path: "sceneEndTime", key: "sceneEndTime")
+    pub scene_end_time: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Status {
+    @feedkit.Mapping(path: "", attribute: "state")
+    pub state: Option<str>
+    @feedkit.Mapping(path: "", attribute: "reason")
+    pub reason: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://search.yahoo.com/mrss/", prefix: "media", tolerant: true,
+        aliases: [
+            "https://video.search.yahoo.com/mrss",
+            "https://rssboard.org/media-rss",
+            "https://search.yahoo.com/searchmonkey/media",
+            "https://tools.search.yahoo.com/mrss",
+        ]
+    })
+}

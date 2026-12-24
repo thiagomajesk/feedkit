@@ -1,0 +1,9 @@
+namespace feedkit
+
+test "YouTube separates channel and video identifiers" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("atom/yt.xml", .YouTube)?
+        assert yt.Fields.from_record(parsed.feed).channel_id == .Some("UC123")
+        assert yt.Fields.from_record(parsed.entries[0]).video_id == .Some("abc123")
+    }
+}

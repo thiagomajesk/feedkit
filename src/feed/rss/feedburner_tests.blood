@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "FeedBurner separates original links from redirects" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/feedburner.xml", .FeedBurner)?
+        let entry = feedburner.Entry.from_record(parsed.entries[0])
+        assert entry.orig_link == .Some("https://example.org/1")
+        assert entry.orig_enclosure_link == .Some("https://example.org/1.mp3")
+    }
+}

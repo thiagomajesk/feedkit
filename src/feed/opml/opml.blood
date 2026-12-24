@@ -1,0 +1,75 @@
+namespace feedkit.opml
+
+priv fn outline(doc: feedkit.Document, index: u64) -> feedkit.Record {
+    let record = feedkit.Record.new()
+    for attr in doc.nodes[index].attributes {
+        if attr.name.uri.is_empty() { record.append(attr.name.local, .Text(attr.value.clone())) }
+    }
+    for child in doc.children(index) {
+        if doc.nodes[child].qualified == "outline" {
+            record.append("outlines", .Record(outline(doc, child)))
+        }
+    }
+    move record
+}
+
+pub fn read(move doc: feedkit.Document) -> feedkit.Parsed fails { feedkit.Error } {
+    let head = feedkit.Record.new()
+    let entries: Vec<feedkit.Record> = []
+    let body = false
+    for index in doc.children(0) {
+        if doc.nodes[index].qualified == "head" {
+            for child in doc.children(index) {
+                head.append(doc.nodes[child].qualified, .Text(doc.text(child)))
+            }
+        }
+        if doc.nodes[index].qualified == "body" {
+            body = true
+            for child in doc.children(index) {
+                if doc.nodes[child].qualified == "outline" { entries.push(outline(doc, child)) }
+            }
+        }
+    }
+    if !body { fail .Invalid { at: 0, message: "missing OPML body" } }
+    feedkit.Parsed { format: "opml", feed: move head, entries: move entries, document: move doc }
+}
+
+priv fn write_outline(mut out: str, record: feedkit.Record, depth: u64) fails { feedkit.Error } {
+    if depth > 126 { fail .Limit { message: "outline nesting exceeds 126" } }
+    out.push("<outline")
+    for field in record.fields {
+        if record.text(field.name) is .Some(text) {
+            feedkit.writer.attribute(mut out, field.name, text)?
+        }
+    }
+    out.push(">")
+    for field in record.fields {
+        if field.name != "outlines" { continue }
+        for value in field.values {
+            if value is .Record(child) { write_outline(mut out, child, depth + 1)? }
+        }
+    }
+    out.push("</outline>")
+}
+
+pub fn generate(head: feedkit.Record, outlines: Vec<feedkit.Record>) -> str fails { feedkit.Error } {
+    generate_version("2.0", head, outlines)?
+}
+
+pub fn generate_version(version: str, head: feedkit.Record, outlines: Vec<feedkit.Record>) -> str fails { feedkit.Error } {
+    if version != "1.0" && version != "2.0" { fail .Configuration { message: "unknown OPML version" } }
+    let out = "<opml version='$version'><head>"
+    for field in head.fields {
+        for value in field.values {
+            if value is .Text(text) { feedkit.writer.element(mut out, field.name, text)? }
+        }
+    }
+    out.push("</head><body>")
+    for item in outlines { write_outline(mut out, item, 1)? }
+    out.push("</body></opml>")
+    move out
+}
+
+pub fn recognizes(doc: feedkit.Document) -> bool {
+    !doc.nodes.is_empty() && doc.nodes[0].name.uri.is_empty() && doc.nodes[0].name.local == "opml"
+}

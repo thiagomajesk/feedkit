@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://source.scripting.com/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <x:account service="mastodon">ada</x:account>
+    <item>
+      <title>Day one</title>
+    </item>
+  </channel>
+</rss>

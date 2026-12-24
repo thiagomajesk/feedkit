@@ -1,0 +1,24 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "author": {
+    "name": "A"
+  },
+  "authors": [
+    {
+      "name": "B"
+    }
+  ],
+  "items": [
+    {
+      "id": "urn:note:1",
+      "content_html": "<p>Olá</p>",
+      "language": "pt-BR",
+      "authors": [
+        {
+          "name": "Lin"
+        }
+      ]
+    }
+  ],
+  "title": "Notebook"
+}

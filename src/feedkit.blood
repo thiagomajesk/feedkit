@@ -1,0 +1,76 @@
+namespace feedkit
+
+@derive(Copy, Eq)
+pub enum Extension {
+    Content, Dc, ITunes, GooglePlay, FeedBurner, Syndication, Slash, Wfw, WordPress,
+    DcTerms, Podcast, Psc, Media, Spotify, Acast,
+    RawVoice, FeedPress, Arxiv, OpenSearch, Prism, Cc,
+    CreativeCommons, Thr, App, Admin, Pingback, Trackback,
+    Source, BlogChannel, YouTube, Geo, GeoRss, Rdf,
+    Xml
+}
+
+pub enum Namespaces {
+    All
+    Only(Vec<Extension>)
+    Except(Vec<Extension>)
+}
+
+priv fn Namespaces.enabled(selection: Namespaces, extension: Extension) -> bool {
+    match selection {
+        .All => true
+        .Only(items) => items.contains(extension)
+        .Except(items) => !items.contains(extension)
+    }
+}
+
+/// RSS and Atom provide the base rules for every selection.
+pub fn Reader.with_namespaces(selection: Namespaces) -> Reader {
+    let rules = core.Rules.new()
+    rss1.register(mut rules)
+    rss2.register(mut rules)
+    atom.register(mut rules)
+    if selection.enabled(.Content) { content.register(mut rules) }
+    if selection.enabled(.Dc) { dc.register(mut rules) }
+    if selection.enabled(.ITunes) { itunes.register(mut rules) }
+    if selection.enabled(.GooglePlay) { googleplay.register(mut rules) }
+    if selection.enabled(.FeedBurner) { feedburner.register(mut rules) }
+    if selection.enabled(.Syndication) { syndication.register(mut rules) }
+    if selection.enabled(.Slash) { slash.register(mut rules) }
+    if selection.enabled(.Wfw) { wfw.register(mut rules) }
+    if selection.enabled(.WordPress) { wordpress.register(mut rules) }
+    if selection.enabled(.DcTerms) { dcterms.register(mut rules) }
+    if selection.enabled(.Podcast) { podcast.register(mut rules) }
+    if selection.enabled(.Psc) { psc.register(mut rules) }
+    if selection.enabled(.Media) { media.register(mut rules) }
+    if selection.enabled(.Spotify) { spotify.register(mut rules) }
+    if selection.enabled(.Acast) { acast.register(mut rules) }
+    if selection.enabled(.RawVoice) { rawvoice.register(mut rules) }
+    if selection.enabled(.FeedPress) { feedpress.register(mut rules) }
+    if selection.enabled(.Arxiv) { arxiv.register(mut rules) }
+    if selection.enabled(.OpenSearch) { opensearch.register(mut rules) }
+    if selection.enabled(.Prism) { prism.register(mut rules) }
+    if selection.enabled(.Cc) { cc.register(mut rules) }
+    if selection.enabled(.CreativeCommons) { creativecommons.register(mut rules) }
+    if selection.enabled(.Thr) { thr.register(mut rules) }
+    if selection.enabled(.App) { app.register(mut rules) }
+    if selection.enabled(.Admin) { admin.register(mut rules) }
+    if selection.enabled(.Pingback) { pingback.register(mut rules) }
+    if selection.enabled(.Trackback) { trackback.register(mut rules) }
+    if selection.enabled(.Source) { source.register(mut rules) }
+    if selection.enabled(.BlogChannel) { blogchannel.register(mut rules) }
+    if selection.enabled(.YouTube) { yt.register(mut rules) }
+    if selection.enabled(.Geo) { geo.register(mut rules) }
+    if selection.enabled(.GeoRss) { georss.register(mut rules) }
+    if selection.enabled(.Rdf) { rdf.register(mut rules) }
+    if selection.enabled(.Xml) { xmlattrs.register(mut rules) }
+    Reader { rules: move rules, builtins: true }
+}
+
+pub fn Reader.standard() -> Reader { Reader.with_namespaces(.All) }
+
+pub fn read(input: str, namespaces: Namespaces) -> Parsed fails { Error } {
+    Reader.with_namespaces(namespaces).parse(input)?
+}
+
+pub fn parse(input: str) -> Parsed fails { Error } { read(input, .All)? }

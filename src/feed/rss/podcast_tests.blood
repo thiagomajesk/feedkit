@@ -1,0 +1,27 @@
+namespace feedkit
+
+test "typed readers preserve nested publisher fields" {
+    let input = "<rss xmlns:m='http://search.yahoo.com/mrss/' xmlns:p='https://podcastindex.org/namespace/1.0' xmlns:yt='http://www.youtube.com/xml/schemas/2015'><channel><item><yt:videoId>v1</yt:videoId><m:group><m:thumbnail url='pic'/></m:group><p:person role='host'>Ada</p:person></item></channel></rss>"
+    let parsed = parse(input)?
+    let entry = parsed.entries[0]
+    assert yt.Fields.from_record(entry).video_id == .Some("v1")
+    assert media.Fields.from_record(entry).group[0].thumbnail[0].url == .Some("pic")
+    assert podcast.Fields.from_record(entry).person[0].value == .Some("Ada")
+}
+
+test "text-only and attributed podcast people preserve order" {
+    let input = "<rss xmlns:p='https://podcastindex.org/namespace/1.0'><channel><p:person>Ada</p:person><p:person role='guest'>Bia</p:person></channel></rss>"
+    let people = podcast.Fields.from_record(parse(input)?.feed).person
+    assert people.len() == 2
+    assert people[0].value == .Some("Ada")
+    assert people[1].role == .Some("guest")
+}
+
+test "Podcast transcripts retain language and media type" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/podcast.xml", .Podcast)?
+        let tracks = podcast.Fields.from_record(parsed.entries[0]).transcript
+        assert tracks[0].language == .Some("pt")
+        assert tracks[1].type == .Some("text/plain")
+    }
+}

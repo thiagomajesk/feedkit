@@ -1,0 +1,12 @@
+<rss version="2.0" xmlns:x="https://schema.acast.com/1.0/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <x:showId>show-a</x:showId>
+    <item>
+      <title>Day one</title>
+      <x:episodeId>episode-b</x:episodeId>
+    </item>
+  </channel>
+</rss>

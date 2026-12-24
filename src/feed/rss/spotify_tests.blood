@@ -1,0 +1,8 @@
+namespace feedkit
+
+test "Spotify reads country of origin" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/spotify.xml", .Spotify)?
+        assert spotify.Fields.from_record(parsed.feed).country_of_origin == .Some("BR")
+    }
+}

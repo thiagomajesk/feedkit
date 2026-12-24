@@ -1,0 +1,16 @@
+namespace feedkit.xmlattrs
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "xml_")
+pub struct Fields {
+    pub lang: Option<str>
+    pub base: Option<str>
+    pub space: Option<str>
+    pub id: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.w3.org/XML/1998/namespace", prefix: "xml"
+    })
+}

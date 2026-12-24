@@ -1,0 +1,174 @@
+namespace feedkit.core
+
+@derive(Copy, Eq, Show)
+pub enum Scope { Feed, Entry }
+@derive(Copy, Eq, Show)
+pub enum Kind { Text, PreservedText, Xml, Attribute, Record }
+
+/// A relative extraction rule. Paths use expanded names, not source prefixes.
+@derive(Eq)
+pub struct Rule {
+    pub format_id: str = ""
+    pub scope: Scope
+    pub path: Vec<feedkit.Name>
+    pub kind: Kind
+    pub target: str
+    pub attribute: feedkit.Name
+    pub children: Vec<Rule>
+}
+
+@derive(Eq)
+pub struct Format {
+    pub id: str
+    pub feed: Vec<feedkit.Name>
+    pub entry: Vec<feedkit.Name>
+    pub entries_from_root: bool = false
+}
+
+/// Named source paths keep format configuration explicit.
+pub struct Layout { pub uri: str = "", pub feed: str, pub entry: str }
+
+/// Namespace identifiers and alternate spellings belong to the vocabulary.
+@derive(Eq)
+pub struct Vocabulary {
+    pub uri: str
+    pub prefix: str
+    pub aliases: Vec<str> = []
+    pub tolerant: bool = false
+}
+
+pub struct Capture {
+    pub vocabulary: Vocabulary
+    pub fields: Vec<Rule>
+}
+
+pub struct Rules {
+    pub rules: Vec<Rule>
+    pub formats: Vec<Format>
+    pub vocabularies: Vec<Vocabulary> = []
+    pub captures: Vec<Capture> = []
+    pub lenient: bool = false
+}
+
+pub fn Rules.vocabulary(mut rules: Rules, spec: Vocabulary) {
+    if !rules.vocabularies.contains(spec) { rules.vocabularies.push(spec.clone()) }
+}
+
+/// Retain unknown extension data alongside the declared fields.
+pub fn Rules.project<T: feedkit.Mapping>(mut rules: Rules, spec: Vocabulary) {
+    let fields = Fields { uri: spec.uri.clone(), scope: .Entry, rules: [] }
+    T.map(mut fields)
+    rules.vocabulary(spec)
+    for c in mut rules.captures {
+        if c.vocabulary != spec { continue }
+        for field in move fields.rules {
+            if !c.fields.contains(field) { c.fields.push(move field) }
+        }
+        return
+    }
+    rules.captures.push(Capture { vocabulary: spec.clone(), fields: move fields.rules })
+}
+
+pub fn Rules.capture(mut rules: Rules, uri: str, prefix: str) {
+    let spec = Vocabulary { uri: uri.clone(), prefix: prefix.clone() }
+    rules.vocabulary(spec)
+    for c in rules.captures { if c.vocabulary == spec { return } }
+    rules.captures.push(Capture { vocabulary: move spec, fields: [] })
+}
+
+/// Register a feed layout and the two structures used to read it.
+pub fn Rules.mapped_format<F: feedkit.Mapping, E: feedkit.Mapping>(mut rules: Rules, id: str, layout: Layout) {
+    rules.format(id, layout)
+    rules.format_fields<F, E>(id, layout.uri)
+}
+
+/// Bind mappings to a layout with separately declared expanded paths.
+pub fn Rules.format_fields<F: feedkit.Mapping, E: feedkit.Mapping>(mut rules: Rules, id: str, uri: str) {
+    let ns = Namespace { uri: uri.clone(), rules: [] }
+    ns.feed() { fields => F.map(mut fields) }
+    ns.entry() { fields => E.map(mut fields) }
+    for rule in move ns.rules {
+        rule.format_id = id.clone()
+        rules.rules.push(move rule)
+    }
+}
+
+pub struct Namespace { priv uri: str, priv rules: Vec<Rule> }
+pub struct Fields { priv uri: str, priv scope: Scope, priv rules: Vec<Rule> }
+
+pub fn Rules.new() -> Rules { Rules { rules: [], formats: [] } }
+
+/// Register a namespace using native Blood functions and a trailing closure.
+pub fn Rules.namespace(mut r: Rules, uri: str, body: (mut Namespace) -> () from { body }) {
+    let ns = Namespace { uri: uri.clone(), rules: [] }
+    body(mut ns)
+    for rule in move ns.rules { r.rules.push(move rule) }
+}
+
+/// Establish the format's feed path and entry path relative to that feed.
+pub fn Rules.format(mut r: Rules, id: str, layout: Layout) {
+    r.formats.push(Format { id: id.clone(), feed: path(layout.uri, layout.feed), entry: path(layout.uri, layout.entry) })
+}
+
+pub fn Namespace.feed(mut ns: Namespace, body: (mut Fields) -> () from { body }) {
+    let fields = Fields { uri: ns.uri.clone(), scope: .Feed, rules: [] }
+    body(mut fields)
+    for rule in move fields.rules { ns.rules.push(move rule) }
+}
+
+pub fn Namespace.entry(mut ns: Namespace, body: (mut Fields) -> () from { body }) {
+    let fields = Fields { uri: ns.uri.clone(), scope: .Entry, rules: [] }
+    body(mut fields)
+    for rule in move fields.rules { ns.rules.push(move rule) }
+}
+
+pub fn Fields.content(mut f: Fields, source: str, target: str) { f.add(source, target, .Text) }
+pub fn Fields.preserved(mut f: Fields, source: str, target: str) { f.add(source, target, .PreservedText) }
+pub fn Fields.xml(mut f: Fields, source: str, target: str) { f.add(source, target, .Xml) }
+
+/// Attributes are unqualified by default, even inside a default namespace.
+pub fn Fields.attribute(mut f: Fields, source: str, name: str, target: str) {
+    f.attribute_ns(source, feedkit.Name { uri: "", local: name.clone() }, target)
+}
+
+pub fn Fields.attribute_ns(mut f: Fields, source: str, name: feedkit.Name, target: str) {
+    f.rules.push(Rule {
+        scope: f.scope, path: path(f.uri, source), kind: .Attribute, target: target.clone(),
+        attribute: name.clone(), children: [],
+    })
+}
+
+pub fn Fields.record(mut f: Fields, source: str, target: str, body: (mut Fields) -> () from { body }) {
+    let child = Fields { uri: f.uri.clone(), scope: f.scope, rules: [] }
+    body(mut child)
+    f.rules.push(Rule {
+        scope: f.scope, path: path(f.uri, source), kind: .Record, target: target.clone(),
+        attribute: feedkit.Name { uri: "", local: "" }, children: move child.rules,
+    })
+}
+
+/// Change namespace for child declarations without changing their record scope.
+pub fn Fields.namespace(mut f: Fields, uri: str, body: (mut Fields) -> () from { body }) {
+    let child = Fields { uri: uri.clone(), scope: f.scope, rules: [] }
+    body(mut child)
+    for rule in move child.rules { f.rules.push(move rule) }
+}
+
+/// Advanced rules can use a path containing several namespaces.
+pub fn Fields.rule(mut f: Fields, move rule: Rule) { f.rules.push(move rule) }
+
+pub fn path(uri: str, source: str) -> Vec<feedkit.Name> {
+    let names: Vec<feedkit.Name> = []
+    if source.is_empty() { return move names }
+    for local in source.split("/") {
+        names.push(feedkit.Name { uri: uri.clone(), local: local.clone() })
+    }
+    move names
+}
+
+priv fn Fields.add(mut f: Fields, source: str, target: str, kind: Kind) {
+    f.rules.push(Rule {
+        scope: f.scope, path: path(f.uri, source), kind, target: target.clone(),
+        attribute: feedkit.Name { uri: "", local: "" }, children: [],
+    })
+}

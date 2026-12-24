@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://www.rawvoice.com/rawvoiceRssModule/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <x:rating tv="TV-G">General</x:rating>
+    <item>
+      <title>Day one</title>
+    </item>
+  </channel>
+</rss>

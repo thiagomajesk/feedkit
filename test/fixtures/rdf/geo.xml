@@ -1,0 +1,13 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:x="http://www.w3.org/2003/01/geo/wgs84_pos#">
+  <channel rdf:about="https://example.org/">
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <items><rdf:Seq><rdf:li rdf:resource="https://example.org/1"/></rdf:Seq></items>
+  </channel>
+  <item rdf:about="https://example.org/1">
+    <title>Day one</title>
+    <link>https://example.org/1</link>
+    <x:lat>-23.5</x:lat><x:long>-46.75</x:long>
+  </item>
+</rdf:RDF>

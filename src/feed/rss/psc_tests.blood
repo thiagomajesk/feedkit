@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Podlove chapters retain start times and titles" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/psc.xml", .Psc)?
+        let Option.Some(chapters) = psc.Fields.from_record(parsed.entries[0]).chapters else { assert false; return }
+        assert chapters.chapter[1].start == .Some("00:01:10")
+        assert chapters.chapter[1].title == .Some("Q & A")
+    }
+}

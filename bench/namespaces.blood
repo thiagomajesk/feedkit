@@ -1,0 +1,15 @@
+namespace feedkit.bench
+
+/// Check results after timing so a missing namespace cannot appear to be faster.
+priv fn verify(parsed: feedkit.Parsed, format: str, count: u64, mode: str, synthetic: bool) fails { feedkit.Error } {
+    if parsed.entries.len() != count || parsed.format != format {
+        fail .Configuration { message: "unexpected entry count or format" }
+    }
+    if synthetic && format != "opml" && format != "json" {
+        let last = parsed.entries[count - 1]
+        let active = mode != "base"
+        if (last.text("author") == .Some("Ada")) != active {
+            fail .Configuration { message: "unexpected namespace selection" }
+        }
+    }
+}

@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "blogChannel preserves subscription links" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/blogchannel.xml", .BlogChannel)?
+        let channel = blogchannel.Fields.from_record(parsed.feed)
+        assert channel.blog_roll == .Some("https://example.org/links.opml")
+        assert channel.my_subscriptions == .Some("https://example.org/feeds.opml")
+    }
+}

@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Source keeps account names paired with services" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/source.xml", .Source)?
+        let account = source.Fields.from_record(parsed.feed).account[0]
+        assert account.value == .Some("ada")
+        assert account.service == .Some("mastodon")
+    }
+}

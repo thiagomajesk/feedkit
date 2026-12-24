@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="https://feed.press/xmlns">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <x:locale>fr-FR</x:locale>
+    <item>
+      <title>Day one</title>
+    </item>
+  </channel>
+</rss>

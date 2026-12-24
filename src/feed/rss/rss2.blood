@@ -1,0 +1,109 @@
+namespace feedkit.rss2
+
+@derive(feedkit.Mapping)
+pub struct Feed {
+    pub title: Option<str>
+    pub link: Option<str>
+    pub description: Option<str>
+    pub language: Option<str>
+    pub copyright: Option<str>
+    @feedkit.Mapping(path: "managingEditor")
+    pub managing_editor: Option<str>
+    @feedkit.Mapping(path: "webMaster")
+    pub web_master: Option<str>
+    @feedkit.Mapping(path: "pubDate")
+    pub pub_date: Option<str>
+    @feedkit.Mapping(path: "lastBuildDate")
+    pub last_build_date: Option<str>
+    @feedkit.Mapping(path: "category")
+    pub categories: Vec<str>
+    pub generator: Option<str>
+    pub docs: Option<str>
+    pub ttl: Option<str>
+    pub rating: Option<str>
+    @feedkit.Mapping(path: "skipHours/hour")
+    pub skip_hours: Vec<str>
+    @feedkit.Mapping(path: "skipDays/day")
+    pub skip_days: Vec<str>
+    pub image: Option<Image>
+    @feedkit.Mapping(path: "textInput", alias: "textinput")
+    pub text_input: Option<TextInput>
+    pub cloud: Option<Cloud>
+}
+
+@derive(feedkit.Mapping)
+pub struct Image {
+    pub url: Option<str>
+    pub title: Option<str>
+    pub link: Option<str>
+    pub width: Option<str>
+    pub height: Option<str>
+    pub description: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct TextInput {
+    pub title: Option<str>
+    pub description: Option<str>
+    pub name: Option<str>
+    pub link: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Cloud {
+    @feedkit.Mapping(path: "", attribute: "domain")
+    pub domain: Option<str>
+    @feedkit.Mapping(path: "", attribute: "port")
+    pub port: Option<str>
+    @feedkit.Mapping(path: "", attribute: "path")
+    pub path: Option<str>
+    @feedkit.Mapping(path: "", attribute: "registerProcedure")
+    pub register_procedure: Option<str>
+    @feedkit.Mapping(path: "", attribute: "protocol")
+    pub protocol: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Entry {
+    pub title: Option<str>
+    pub link: Option<str>
+    pub description: Option<str>
+    pub author: Option<str>
+    @feedkit.Mapping(path: "category")
+    pub categories: Vec<str>
+    pub comments: Option<str>
+    @feedkit.Mapping(path: "pubDate")
+    pub pub_date: Option<str>
+    pub guid: Option<str>
+    @feedkit.Mapping(path: "guid", attribute: "isPermaLink")
+    pub guid_is_permalink: Option<str>
+    pub source: Option<Source>
+    pub enclosure: Vec<Enclosure>
+}
+
+@derive(feedkit.Mapping)
+pub struct Source {
+    @feedkit.Mapping(path: "")
+    pub title: Option<str>
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Enclosure {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "length")
+    pub length: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.vocabulary(feedkit.core.Vocabulary { uri: "", prefix: "", aliases: ["http://backend.userland.com/rss2"] })
+    rules.mapped_format<Feed, Entry>("rss2", feedkit.core.Layout { feed: "rss/channel", entry: "item" })
+}
+
+pub fn generate(feed: Vec<feedkit.writer.Element>, entries: Vec<Vec<feedkit.writer.Element>>) -> str fails { feedkit.Error } {
+    feedkit.writer.generate(.Rss, feed, entries, feedkit.writer.Options {})?
+}

@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "WGS84 retains signed coordinates" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/geo.xml", .Geo)?
+        let point = geo.Fields.from_record(parsed.entries[0])
+        assert point.lat == .Some(-23.5)
+        assert point.long == .Some(-46.75)
+    }
+}

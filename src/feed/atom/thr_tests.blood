@@ -1,0 +1,10 @@
+namespace feedkit
+
+test "Atom threading retains parent IDs and reply counts" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("atom/thr.xml", .Thr)?
+        let thread = thr.Fields.from_record(parsed.entries[0])
+        assert thread.in_reply_to[0].ref == .Some("urn:note:0")
+        assert thread.total == .Some(3)
+    }
+}

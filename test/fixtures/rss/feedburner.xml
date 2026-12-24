@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://rssnamespace.org/feedburner/ext/1.0">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <link>https://example.org/redirect</link><x:origLink>https://example.org/1</x:origLink><x:origEnclosureLink>https://example.org/1.mp3</x:origEnclosureLink>
+    </item>
+  </channel>
+</rss>

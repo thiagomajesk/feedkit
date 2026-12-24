@@ -1,0 +1,22 @@
+namespace feedkit
+
+test "versioned OPML and JSON Feed writers" {
+    let item = Record.new()
+    item.append("text", .Text("Read"))
+    let opml1 = opml.generate_version("1.0", Record.new(), [move item])?
+    assert opml1.contains("version='1.0'")
+    assert parse(opml1)?.entries[0].text("text") == .Some("Read")
+    let first = jsonfeed.generate(jsonfeed.Feed {
+        version: "https://jsonfeed.org/version/1", title: "News",
+        authors: [jsonfeed.Author { name: .Some("Ada") }], items: [],
+    })?
+    assert first.contains("\"author\":")
+    assert parse(first)?.feed.records("authors")[0].text("name") == .Some("Ada")
+}
+
+test "detect feed kinds without depending on prefixes" {
+    assert detect("<rss><channel/></rss>")? == "rss2"
+    assert detect("<a:feed xmlns:a='http://www.w3.org/2005/Atom'/>")? == "atom1"
+    assert detect("<opml><body/></opml>")? == "opml"
+    assert (try detect("<unrelated/>")).is_err()
+}

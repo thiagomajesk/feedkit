@@ -1,0 +1,18 @@
+namespace feedkit.blogchannel
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "blogchannel_")
+pub struct Fields {
+    @feedkit.Mapping(path: "blogRoll", key: "blogchannel_blogRoll")
+    pub blog_roll: Option<str>
+    pub blink: Option<str>
+    @feedkit.Mapping(path: "mySubscriptions", key: "blogchannel_mySubscriptions")
+    pub my_subscriptions: Option<str>
+    pub changes: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://backend.userland.com/blogChannelModule", prefix: "blogchannel", tolerant: true
+    })
+}

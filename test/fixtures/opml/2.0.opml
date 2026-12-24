@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<opml version="2.0">
+  <head>
+    <title>Reading list</title>
+  </head>
+  <body>
+    <outline text="News" type="rss" xmlUrl="https://example.org/news"/>
+    <outline text="Research">
+      <outline text="Papers" type="rss" xmlUrl="https://example.org/papers" category="/Tech,/Science"/>
+    </outline>
+  </body>
+</opml>

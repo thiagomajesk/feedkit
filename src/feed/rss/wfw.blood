@@ -1,0 +1,17 @@
+namespace feedkit.wfw
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "wfw_")
+pub struct Entry {
+    pub comment: Option<str>
+    @feedkit.Mapping(path: "commentRss")
+    pub comment_rss: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://wellformedweb.org/CommentAPI/"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "wfw" })
+    rules.namespace(uri) { ns =>
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

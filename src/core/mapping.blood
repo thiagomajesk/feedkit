@@ -1,0 +1,131 @@
+namespace feedkit
+
+pub struct MappingAttrs {
+    pub prefix: str = ""
+    pub path: str = ""
+    pub alias: str = ""
+    pub key: str = ""
+    pub attribute: str = ""
+    pub preserve: bool = false
+    pub xml: bool = false
+}
+
+@deriver(feedkit.derive_mapping, attrs: feedkit.MappingAttrs, uses: [
+    feedkit.core.Fields.content, feedkit.core.Fields.attribute,
+    feedkit.core.Fields.xml, feedkit.core.Fields.preserved,
+    feedkit.map_child, feedkit.read_one, feedkit.read_many,
+    feedkit.Record.text, feedkit.Record.texts,
+    feedkit.Record.integer, feedkit.Record.decimal, feedkit.Record.boolean,
+])
+pub trait Mapping {
+    fn map(mut fields: feedkit.core.Fields)
+    fn from_record(record: feedkit.Record) -> Self
+}
+
+pub fn map_child<T: Mapping>(mut fields: core.Fields, path: str, key: str) {
+    fields.record(path, key) { child => T.map(mut child) }
+}
+
+pub fn read_one<T: Mapping>(record: Record, key: str) -> Option<T> {
+    for child in record.records(key) { return .Some(T.from_record(child)) }
+    .None
+}
+
+pub fn read_many<T: Mapping>(record: Record, key: str) -> Vec<T> {
+    [T.from_record(child) for child in record.records(key)]
+}
+
+@budget(max_steps: 2000000)
+pub fn derive_mapping(s: std.meta.Schema) -> std.meta.DerivePlan fails { std.meta.Refused } {
+    let fields = match s.defs[s.target.id].shape {
+        .Struct { fields, .. } => fields.clone()
+        _ => fail std.meta.Refused { field: "", reason: "Mapping requires a struct" }
+    }
+    let attrs = std.meta.def_attrs(s, s.target)
+    for a in attrs {
+        if a.key != "prefix" {
+            fail std.meta.Refused { field: a.key.clone(), reason: "only prefix applies to a struct" }
+        }
+    }
+    let prefix = std.meta.attr_str(attrs, "prefix", "")?
+    let b = std.meta.builder(s)
+    let out = std.meta.param(mut b, 0)
+    let steps: Vec<std.meta.Expr> = []
+    let init: Vec<std.meta.FieldInit> = []
+    for f in fields {
+        if std.meta.has_attr(f.attrs, "prefix")? {
+            fail std.meta.Refused { field: f.name.clone(), reason: "prefix applies to the struct" }
+        }
+        if !(f.default is .Required) {
+            fail std.meta.Refused { field: f.name.clone(), reason: "mapped fields cannot have defaults" }
+        }
+        let path = std.meta.attr_str(f.attrs, "path", f.name)?
+        let alias = std.meta.attr_str(f.attrs, "alias", "")?
+        let key = std.meta.attr_str(f.attrs, "key", prefix.concat(f.name))?
+        let attr = std.meta.attr_str(f.attrs, "attribute", "")?
+        let xml = std.meta.attr_bool(f.attrs, "xml")?
+        let preserve = std.meta.attr_bool(f.attrs, "preserve")?
+        if key.is_empty() || (attr.is_empty() && std.meta.has_attr(f.attrs, "attribute")?) {
+            fail std.meta.Refused { field: f.name.clone(), reason: "key and attribute must be nonempty" }
+        }
+        if (xml && preserve) || (!attr.is_empty() && (xml || preserve)) {
+            fail std.meta.Refused { field: f.name.clone(), reason: "choose one of attribute, xml or preserve" }
+        }
+        let many = std.meta.instance_item(s, f.ty, "std.Vec")
+        let optional = std.meta.instance_item(s, f.ty, "std.Option")
+        let inner = if many.is_some() { many } else { optional }
+        let Option.Some(item) = inner else {
+            fail std.meta.Refused { field: f.name.clone(), reason: "expected Option<T> or Vec<T>" }
+        }
+        let scalar = match std.meta.ty_node(s, item) {
+            .Str => if many.is_some() { "feedkit.Record.texts" } else { "feedkit.Record.text" }
+            .Bool => "feedkit.Record.boolean"
+            .Scalar { kind: .U64 } => "feedkit.Record.integer"
+            .Scalar { kind: .F64 } => "feedkit.Record.decimal"
+            _ => ""
+        }
+        if many.is_some() && !scalar.is_empty() && !std.meta.is_str(s, item) {
+            fail std.meta.Refused { field: f.name.clone(), reason: "use Option for numeric and boolean fields" }
+        }
+        if scalar.is_empty() {
+            if std.meta.is_target_ty(s, item) || !std.meta.has_impl(s, item) {
+                fail std.meta.Refused { field: f.name.clone(), reason: "expected str, u64, f64, bool or a non-recursive Mapping" }
+            }
+            if xml || preserve || !attr.is_empty() {
+                fail std.meta.Refused { field: f.name.clone(), reason: "nested records accept only path and key" }
+            }
+            let add = std.meta.declared_use(s, "feedkit.map_child")?
+            let read = std.meta.declared_use(s, if many.is_some() { "feedkit.read_many" } else { "feedkit.read_one" })?
+            let step = quote { $add<$(item)>(mut $out, $path, $key) }
+            steps.push(step)
+            if !alias.is_empty() {
+                steps.push(quote { $add<$(item)>(mut $out, $alias, $key) })
+            }
+            let value = quote { $read<$(item)>($out, $key) }
+            init.push(std.meta.FieldInit { name: f.name.clone(), value })
+            continue
+        }
+        let method = if xml { "xml" } else if preserve { "preserved" } else { "content" }
+        let paths: Vec<str> = [path.clone()]
+        if !alias.is_empty() { paths.push(alias.clone()) }
+        for source in paths {
+            let step = if attr.is_empty() {
+                let add = std.meta.declared_use(s, "feedkit.core.Fields.".concat(method))?
+                quote { $add(mut $out, $source, $key) }
+            } else {
+                let add = std.meta.declared_use(s, "feedkit.core.Fields.attribute")?
+                quote { $add(mut $out, $source, $attr, $key) }
+            }
+            steps.push(step)
+        }
+        let read = std.meta.declared_use(s, scalar)?
+        let value = quote { $read($out, $key) }
+        init.push(std.meta.FieldInit { name: f.name.clone(), value })
+    }
+    let mapping = std.meta.block_stmts(mut b, steps)
+    let decode = std.meta.quote_record(mut b, s.target, init)
+    std.meta.emit(b, [
+        std.meta.ImplFn { name: "map", overflow: .Default, body: mapping },
+        std.meta.ImplFn { name: "from_record", overflow: .Default, body: decode },
+    ])
+}

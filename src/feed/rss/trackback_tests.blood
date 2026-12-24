@@ -1,0 +1,8 @@
+namespace feedkit
+
+test "TrackBack retains multiple references" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/trackback.xml", .Trackback)?
+        assert trackback.Fields.from_record(parsed.entries[0]).about == ["https://example.org/a", "https://example.org/b"]
+    }
+}

@@ -1,0 +1,13 @@
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:x="http://www.w3.org/2007/app">
+  <id>urn:feed:notes</id>
+  <title>Notebook</title>
+  <updated>2026-04-02T10:00:00Z</updated>
+  <author><name>Ada</name></author>
+  <entry>
+    <id>urn:note:1</id>
+    <title>Day one</title>
+    <updated>2026-04-02T10:00:00Z</updated>
+    <content>First observation</content>
+    <x:control><x:draft>yes</x:draft></x:control>
+  </entry>
+</feed>

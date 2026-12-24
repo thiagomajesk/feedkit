@@ -1,0 +1,106 @@
+namespace feedkit.rawvoice
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "rawvoice_")
+pub struct Fields {
+    pub rating: Option<Rating>
+    @feedkit.Mapping(path: "liveEmbed", key: "rawvoice_liveEmbed")
+    pub live_embed: Option<str>
+    @feedkit.Mapping(path: "flashLiveStream", key: "rawvoice_flashLiveStream")
+    pub flash_live_stream: Option<Stream>
+    @feedkit.Mapping(path: "httpLiveStream", key: "rawvoice_httpLiveStream")
+    pub http_live_stream: Option<Stream>
+    @feedkit.Mapping(path: "shoutcastLiveStream", key: "rawvoice_shoutcastLiveStream")
+    pub shoutcast_live_stream: Option<Stream>
+    @feedkit.Mapping(path: "liveStream", key: "rawvoice_liveStream")
+    pub live_stream: Option<Stream>
+    pub location: Option<str>
+    pub frequency: Option<str>
+    pub mycast: Option<bool>
+    pub subscribe: Option<Subscribe>
+    pub donate: Option<Donate>
+    pub poster: Option<Poster>
+    @feedkit.Mapping(path: "isHD", key: "rawvoice_isHD")
+    pub is_hd: Option<bool>
+    pub embed: Option<str>
+    pub webm: Option<Enclosure>
+    pub mp4: Option<Enclosure>
+    pub metamark: Vec<Metamark>
+}
+
+@derive(feedkit.Mapping)
+pub struct Rating {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "tv")
+    pub tv: Option<str>
+    @feedkit.Mapping(path: "", attribute: "movie")
+    pub movie: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Stream {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+    @feedkit.Mapping(path: "", attribute: "schedule")
+    pub schedule: Option<str>
+    @feedkit.Mapping(path: "", attribute: "duration")
+    pub duration: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Subscribe {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Donate {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Poster {
+    @feedkit.Mapping(path: "", attribute: "url")
+    pub url: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Enclosure {
+    @feedkit.Mapping(path: "", attribute: "src")
+    pub src: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "length")
+    pub length: Option<u64>
+}
+
+@derive(feedkit.Mapping)
+pub struct Metamark {
+    @feedkit.Mapping(path: "", key: "#text")
+    pub value: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "link")
+    pub link: Option<str>
+    @feedkit.Mapping(path: "", attribute: "position")
+    pub position: Option<str>
+    @feedkit.Mapping(path: "", attribute: "duration")
+    pub duration: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.rawvoice.com/rawvoiceRssModule/", prefix: "rawvoice", tolerant: true,
+        aliases: [
+            "https://blubrry.com/developer/rawvoice-rss",
+        ]
+    })
+}

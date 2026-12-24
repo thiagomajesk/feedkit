@@ -1,0 +1,8 @@
+namespace feedkit
+
+test "Content preserves markup inside CDATA" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rss/content.xml", .Content)?
+        assert content.Entry.from_record(parsed.entries[0]).content == .Some("<p>A & B</p>")
+    }
+}

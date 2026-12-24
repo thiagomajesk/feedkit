@@ -1,0 +1,23 @@
+namespace feedkit.rdf
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "rdf_")
+pub struct Fields {
+    pub about: Option<str>
+    pub resource: Option<str>
+    @feedkit.Mapping(path: "ID", key: "rdf_ID")
+    pub id: Option<str>
+    @feedkit.Mapping(path: "nodeID", key: "rdf_nodeID")
+    pub node_id: Option<str>
+    @feedkit.Mapping(path: "parseType", key: "rdf_parseType")
+    pub parse_type: Option<str>
+    pub datatype: Option<str>
+    pub type: Option<str>
+    pub value: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.w3.org/1999/02/22-rdf-syntax-ns#", prefix: "rdf"
+    })
+}

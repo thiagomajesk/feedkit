@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<opml version="1.0">
+  <head>
+    <title>News</title>
+  </head>
+  <body>
+    <outline text="Tech">
+      <outline text="A &amp; B" type="rss" xmlUrl="https://example.org"/>
+    </outline>
+  </body>
+</opml>

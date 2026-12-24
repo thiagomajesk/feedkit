@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="http://madskills.com/public/xml/rss/module/trackback/">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <x:ping>https://example.org/ping</x:ping><x:about>https://example.org/a</x:about><x:about>https://example.org/b</x:about>
+    </item>
+  </channel>
+</rss>

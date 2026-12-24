@@ -1,0 +1,11 @@
+<rss version="2.0" xmlns:x="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Notebook</title>
+    <link>https://example.org/</link>
+    <description>Field notes</description>
+    <item>
+      <title>Day one</title>
+      <x:transcript url="https://example.org/1.vtt" type="text/vtt" language="pt"/><x:transcript url="https://example.org/1.txt" type="text/plain" language="en"/>
+    </item>
+  </channel>
+</rss>

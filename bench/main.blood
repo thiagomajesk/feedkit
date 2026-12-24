@@ -1,0 +1,62 @@
+namespace feedkit.bench
+
+/// Linux process high-water mark, including setup and warmup.
+priv fn peak_kib() -> str needs { std.sys.Fs } {
+    let status = std.sys.Fs.read_text("/proc/self/status") ?? ""
+    for line in status.split("\n") {
+        if line.starts_with("VmHWM:") {
+            let parts = line.split_whitespace()
+            if parts.len() >= 2 { return parts[1].clone() }
+        }
+    }
+    "n/a"
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { feedkit.Error, std.sys.IoError, std.Malformed, std.Overflow } {
+    let args = std.os.args()
+    if args.len() != 5 { fail .Configuration { message: "expected label format count mode path" } }
+    let label = args[0]
+    let format = args[1]
+    let count = args[2].parse_u64()?
+    let mode = args[3]
+    let path = args[4]
+    if count == 0 || count > 1000000 { fail .Configuration { message: "invalid benchmark size" } }
+    let times: Vec<u64> = []
+    let size: u64 = 0
+    let peak = ""
+    if mode == "prepare" {
+        let output = generate(fixture(format, count)?)?
+        std.sys.write_text(path, output)?
+        return
+    }
+    if mode == "generate" {
+        let data = fixture(format, count)?
+        for i in 0u64..6u64 {
+            let start = std.perf.now_ns()
+            let output = generate(data)?
+            let elapsed = std.perf.now_ns() - start
+            if i == 0 { size = output.len() }
+            else { times.push(elapsed) }
+            if size == 0 || output.len() != size { fail .Configuration { message: "unstable output length" } }
+            if i == 5 {
+                peak = peak_kib()
+                std.sys.write_text(path, output)?
+            }
+        }
+    } else {
+        let input = std.sys.Fs.read_text(path)?
+        size = input.len()
+        for i in 0u64..6u64 {
+            let start = std.perf.now_ns()
+            let parsed = parse_input(input, format, mode)?
+            let elapsed = std.perf.now_ns() - start
+            if i > 0 { times.push(elapsed) }
+            verify(parsed, format, count, mode, label == format)?
+        }
+        peak = peak_kib()
+    }
+    times.sort_by { a, b => a.cmp(b) }
+    let ns = times[2]
+    if ns == 0 { fail .Configuration { message: "timer unavailable" } }
+    std.sys.Stdio.write_out("$label\t$count\t$mode\t$size\t$ns\t$peak\n")?
+}

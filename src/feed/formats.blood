@@ -1,0 +1,36 @@
+namespace feedkit
+
+/// Built-in non-layout formats use their own decoders. A custom reader only
+/// recognizes its registered XML layouts, even when a root name overlaps.
+pub fn Reader.parse(reader: Reader, input: str) -> Parsed fails { Error } {
+    if reader.builtins && jsonfeed.recognizes(input) { return jsonfeed.parse(input)? }
+    reader.read(parse_xml(input)?)?
+}
+
+pub fn Reader.read(reader: Reader, move document: Document) -> Parsed fails { Error } {
+    if document.nodes.is_empty() { fail .UnsupportedFormat }
+    if reader.builtins && opml.recognizes(document) { return opml.read(move document)? }
+    read_layout(reader, move document)?
+}
+
+pub fn Reader.parse_lenient(reader: Reader, input: str) -> Parsed fails { Error } {
+    if reader.builtins && jsonfeed.recognizes(input) { return jsonfeed.parse(input)? }
+    let configured = reader.clone()
+    configured.rules.lenient = true
+    let bindings = fallback_bindings(reader.rules)
+    let doc = parse_document(input, true, Limits {}, move bindings)?
+    configured.read(move doc)?
+}
+
+pub fn read_lenient(input: str, namespaces: Namespaces) -> Parsed fails { Error } {
+    Reader.with_namespaces(namespaces).parse_lenient(input)?
+}
+
+pub fn detect(input: str) -> str fails { Error } {
+    if jsonfeed.recognizes(input) { return jsonfeed.parse(input)?.format }
+    let doc = parse_xml(input)?
+    if opml.recognizes(doc) { return "opml" }
+    let reader = Reader.with_namespaces(.Only([]))
+    let matched = match_format(doc, reader.rules)?
+    move matched.0
+}

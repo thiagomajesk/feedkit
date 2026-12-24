@@ -1,0 +1,49 @@
+namespace feedkit.spotify
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "spotify_")
+pub struct Fields {
+    @feedkit.Mapping(path: "countryOfOrigin", key: "spotify_countryOfOrigin")
+    pub country_of_origin: Option<str>
+    pub access: Option<Access>
+}
+
+@derive(feedkit.Mapping)
+pub struct Access {
+    @feedkit.Mapping(path: "", attribute: "name")
+    pub name: Option<str>
+    pub limit: Option<Limit>
+    pub entitlement: Option<Entitlement>
+}
+
+@derive(feedkit.Mapping, Copy)
+pub struct Limit {
+    @feedkit.Mapping(path: "", attribute: "recentCount", key: "recentCount")
+    pub recent_count: Option<u64>
+}
+
+@derive(feedkit.Mapping)
+pub struct Entitlement {
+    @feedkit.Mapping(path: "", attribute: "name")
+    pub name: Option<str>
+    pub partner: Option<Partner>
+    pub sandbox: Option<Sandbox>
+}
+
+@derive(feedkit.Mapping)
+pub struct Partner {
+    @feedkit.Mapping(path: "", attribute: "id")
+    pub id: Option<str>
+}
+
+@derive(feedkit.Mapping, Copy)
+pub struct Sandbox {
+    @feedkit.Mapping(path: "", attribute: "enabled")
+    pub enabled: Option<bool>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://www.spotify.com/ns/rss", prefix: "spotify", tolerant: true
+    })
+}

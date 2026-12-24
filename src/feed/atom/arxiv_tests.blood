@@ -1,0 +1,11 @@
+namespace feedkit
+
+test "arXiv retains primary category and DOI" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("atom/arxiv.xml", .Arxiv)?
+        let paper = arxiv.Fields.from_record(parsed.entries[0])
+        let Option.Some(category) = paper.primary_category else { assert false; return }
+        assert category.term == .Some("cs.IR")
+        assert paper.doi == .Some("10.1234/example")
+    }
+}

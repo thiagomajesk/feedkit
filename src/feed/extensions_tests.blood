@@ -1,0 +1,88 @@
+namespace feedkit
+
+test "media groups retain repeated thumbnails and respect selection" {
+    let xml = "<feed xmlns='http://www.w3.org/2005/Atom' xmlns:m='http://search.yahoo.com/mrss/' xmlns:y='http://www.youtube.com/xml/schemas/2015'><entry xml:lang='en'><y:videoId>abc</y:videoId><m:group><m:title>Clip</m:title><m:thumbnail url='a'/><m:thumbnail url='b'/></m:group></entry></feed>"
+    let entry = read(xml, .Except([.YouTube]))?.entries[0]
+    assert entry.text("yt_videoId") == .None
+    assert entry.text("xml_lang") == .Some("en")
+    let group = entry.records("media_group")[0]
+    assert group.text("title") == .Some("Clip")
+    assert group.records("thumbnail")[1].text("url") == .Some("b")
+    let only = read(xml, .Only([.YouTube]))?
+    assert only.entries[0].text("yt_videoId") == .Some("abc")
+    assert only.entries[0].records("media_group").is_empty()
+}
+
+test "RDF feeds use sibling items and qualified attributes" {
+    let doc = parse("<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns='http://purl.org/rss/1.0/' xmlns:dc='http://purl.org/dc/elements/1.1/'><channel rdf:about='feed'><title>News</title></channel><item rdf:about='a'><title>First</title><dc:creator>Ada</dc:creator></item></rdf:RDF>")?
+    assert doc.format == "rss1"
+    assert doc.feed.text("title") == .Some("News")
+    assert doc.entries[0].text("rdf_about") == .Some("a")
+    assert doc.entries[0].text("author") == .Some("Ada")
+}
+
+priv fn check_extension(ext: Extension, uri: str, local: str, key: str) fails { Error } {
+    let input = "<rss xmlns:x='$uri'><channel><x:$local>A</x:$local><item><x:$local>B</x:$local></item></channel></rss>"
+    let parsed = read(input, .Only([ext]))?
+    assert parsed.feed.text(key) == .Some("A")
+    assert parsed.entries[0].text(key) == .Some("B")
+    let excluded = read(input, .Except([ext]))?
+    assert excluded.entries[0].text(key) == .None
+}
+
+test "namespace selection works independently of the XML prefix" {
+    check_extension(.DcTerms, "http://purl.org/dc/terms/", "issued", "dcterms_issued")?
+    check_extension(.Podcast, "https://podcastindex.org/namespace/1.0", "guid", "podcast_guid")?
+    check_extension(.Psc, "http://podlove.org/simple-chapters", "chapters", "psc_chapters")?
+    check_extension(.Media, "http://search.yahoo.com/mrss/", "title", "media_title")?
+    check_extension(.Spotify, "http://www.spotify.com/ns/rss", "countryOfOrigin", "spotify_countryOfOrigin")?
+    check_extension(.Acast, "https://schema.acast.com/1.0/", "showId", "acast_showId")?
+    check_extension(.RawVoice, "http://www.rawvoice.com/rawvoiceRssModule/", "rating", "rawvoice_rating")?
+    check_extension(.FeedPress, "https://feed.press/xmlns", "locale", "feedpress_locale")?
+    check_extension(.Arxiv, "http://arxiv.org/schemas/atom", "doi", "arxiv_doi")?
+    check_extension(.OpenSearch, "http://a9.com/-/spec/opensearch/1.1/", "totalResults", "opensearch_totalResults")?
+    check_extension(.Prism, "http://prismstandard.org/namespaces/basic/3.0/", "publicationName", "prism_publicationName")?
+    check_extension(.Cc, "http://creativecommons.org/ns#", "attributionName", "cc_attributionName")?
+    check_extension(.CreativeCommons, "http://backend.userland.com/creativeCommonsRssModule", "license", "creativecommons_license")?
+    check_extension(.Thr, "http://purl.org/syndication/thread/1.0", "total", "thr_total")?
+    check_extension(.App, "http://www.w3.org/2007/app", "edited", "app_edited")?
+    check_extension(.Admin, "http://webns.net/mvcb/", "generatorAgent", "admin_generatorAgent")?
+    check_extension(.Pingback, "http://madskills.com/public/xml/rss/module/pingback/", "server", "pingback_server")?
+    check_extension(.Trackback, "http://madskills.com/public/xml/rss/module/trackback/", "ping", "trackback_ping")?
+    check_extension(.Source, "http://source.scripting.com/", "url", "source_url")?
+    check_extension(.BlogChannel, "http://backend.userland.com/blogChannelModule", "blogRoll", "blogchannel_blogRoll")?
+    check_extension(.YouTube, "http://www.youtube.com/xml/schemas/2015", "videoId", "yt_videoId")?
+    check_extension(.Geo, "http://www.w3.org/2003/01/geo/wgs84_pos#", "lat", "geo_lat")?
+    check_extension(.GeoRss, "http://www.georss.org/georss", "point", "georss_point")?
+    check_extension(.Rdf, "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "value", "rdf_value")?
+}
+
+test "podcast text and attributes stay paired across URI variants" {
+    let parsed = read("<rss xmlns:p='http://podcastindex.org/namespace/1.0/'><channel><item><p:person role='host'>Ada</p:person><p:person role='guest'>Sam</p:person><p:transcript url='a.vtt' type='text/vtt'/></item></channel></rss>", .Only([.Podcast]))?
+    let entry = parsed.entries[0]
+    assert entry.texts("podcast_person") == ["Ada", "Sam"]
+    let people = entry.records("podcast_person")
+    assert people[1].text("#text") == .Some("Sam")
+    assert people[1].text("role") == .Some("guest")
+    assert entry.records("podcast_transcript")[0].text("url") == .Some("a.vtt")
+}
+
+test "extensions compose inside Atom authors and links" {
+    let xml = "<feed xmlns='http://www.w3.org/2005/Atom' xmlns:a='http://arxiv.org/schemas/atom' xmlns:t='http://purl.org/syndication/thread/1.0'><entry><author><name>Ada</name><a:affiliation>Lab</a:affiliation></author><link href='replies' t:count='3'/></entry></feed>"
+    let parsed = parse(xml)?
+    let entry = parsed.entries[0]
+    assert entry.records("authors")[0].text("arxiv_affiliation") == .Some("Lab")
+    assert entry.records("links")[0].text("thr_count") == .Some("3")
+}
+
+test "typed fields normalize optional scalars and retain invalid source text" {
+    let input = "<rss xmlns:m='http://search.yahoo.com/mrss/' xmlns:g='http://www.w3.org/2003/01/geo/wgs84_pos#'><channel><item><g:lat>-23.5</g:lat><m:content width='640' height='oops' isDefault='yes'/></item></channel></rss>"
+    let parsed = parse(input)?
+    let item = parsed.entries[0]
+    let content = media.Fields.from_record(item).content[0]
+    assert content.width == .Some(640)
+    assert content.height == .None
+    assert content.is_default == .Some(true)
+    assert geo.Fields.from_record(item).lat == .Some(-23.5)
+    assert item.records("media_content")[0].text("height") == .Some("oops")
+}

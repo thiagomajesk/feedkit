@@ -1,0 +1,61 @@
+namespace feedkit.opensearch
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "opensearch_")
+pub struct Fields {
+    @feedkit.Mapping(path: "totalResults", key: "opensearch_totalResults")
+    pub total_results: Option<u64>
+    @feedkit.Mapping(path: "startIndex", key: "opensearch_startIndex")
+    pub start_index: Option<u64>
+    @feedkit.Mapping(path: "itemsPerPage", key: "opensearch_itemsPerPage")
+    pub items_per_page: Option<u64>
+    @feedkit.Mapping(path: "Query", key: "opensearch_Query")
+    pub query: Vec<Query>
+    pub link: Option<Link>
+}
+
+@derive(feedkit.Mapping)
+pub struct Query {
+    @feedkit.Mapping(path: "", attribute: "role")
+    pub role: Option<str>
+    @feedkit.Mapping(path: "", attribute: "title")
+    pub title: Option<str>
+    @feedkit.Mapping(path: "", attribute: "totalResults", key: "totalResults")
+    pub total_results: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "searchTerms", key: "searchTerms")
+    pub search_terms: Option<str>
+    @feedkit.Mapping(path: "", attribute: "count")
+    pub count: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "startIndex", key: "startIndex")
+    pub start_index: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "startPage", key: "startPage")
+    pub start_page: Option<u64>
+    @feedkit.Mapping(path: "", attribute: "language")
+    pub language: Option<str>
+    @feedkit.Mapping(path: "", attribute: "inputEncoding", key: "inputEncoding")
+    pub input_encoding: Option<str>
+    @feedkit.Mapping(path: "", attribute: "outputEncoding", key: "outputEncoding")
+    pub output_encoding: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Link {
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+    @feedkit.Mapping(path: "", attribute: "rel")
+    pub rel: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "hreflang")
+    pub hreflang: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://a9.com/-/spec/opensearch/1.1/", prefix: "opensearch", tolerant: true,
+        aliases: [
+            "https://a9.com/-/spec/opensearch/1.0",
+            "https://a9.com/-/spec/opensearchrss/1.0",
+        ]
+    })
+}

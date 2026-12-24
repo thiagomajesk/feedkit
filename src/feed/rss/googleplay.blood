@@ -1,0 +1,35 @@
+namespace feedkit.googleplay
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "googleplay_")
+pub struct Feed {
+    pub author: Option<str>
+    pub description: Option<str>
+    pub email: Option<str>
+    pub explicit: Option<str>
+    pub block: Option<str>
+    @feedkit.Mapping(attribute: "href")
+    pub image: Option<str>
+    @feedkit.Mapping(path: "category", attribute: "text")
+    pub categories: Vec<str>
+}
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "googleplay_")
+pub struct Entry {
+    pub author: Option<str>
+    pub description: Option<str>
+    pub explicit: Option<str>
+    pub block: Option<str>
+    @feedkit.Mapping(attribute: "href")
+    pub image: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    let uri = "http://www.google.com/schemas/play-podcasts/1.0"
+    rules.vocabulary(feedkit.core.Vocabulary { uri: uri.clone(), prefix: "googleplay" })
+    rules.namespace(uri) { ns =>
+        ns.feed() { fields => Feed.map(mut fields) }
+        ns.entry() { fields => Entry.map(mut fields) }
+    }
+}

@@ -1,0 +1,171 @@
+namespace feedkit.writer
+
+pub fn check_name(name: str) fails { feedkit.Error } {
+    if name.is_empty() { fail .Configuration { message: "empty XML name" } }
+    for i in 0..name.len() {
+        let c = name.byte(i)
+        if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' { continue }
+        if i > 0 && ((c >= '0' && c <= '9') || c == '-' || c == '.') { continue }
+        fail .Configuration { message: "invalid XML name" }
+    }
+}
+
+pub fn escape(value: str) -> str fails { feedkit.Error } {
+    for i in 0..value.len() {
+        let c = value.byte(i)
+        if c < 32 && c != 9 && c != 10 && c != 13 { fail .Configuration { message: "invalid XML control character" } }
+    }
+    value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("\r", "&#13;")
+}
+
+pub fn attribute(mut out: str, name: str, value: str) fails { feedkit.Error } {
+    check_name(name)?
+    let escaped = escape(value)?.replace("\n", "&#10;").replace("\t", "&#9;")
+    out.push(" $name=\"$escaped\"")
+}
+
+pub fn element(mut out: str, name: str, value: str) fails { feedkit.Error } {
+    check_name(name)?
+    let escaped = escape(value)?
+    out.push("<$name>$escaped</$name>")
+}
+
+@derive(Copy)
+pub enum Format { Rss, Atom, Rdf }
+
+pub struct Options {
+    pub validation_limits: feedkit.Limits = feedkit.Limits {}
+    pub strict: bool = false
+    pub namespaces: Vec<(str, str)> = []
+    pub stylesheet: Option<str> = .None
+}
+
+pub struct Element {
+    pub name: str
+    pub value: str = ""
+    pub attributes: Vec<(str, str)> = []
+    pub children: Vec<Element> = []
+}
+
+pub fn text(name: str, value: str) -> Element {
+    Element { name: name.clone(), value: value.clone() }
+}
+
+pub fn namespace_uri(prefix: str, options: Options, captures: Vec<feedkit.core.Capture>) -> str fails { feedkit.Error } {
+    for capture in captures {
+        if capture.vocabulary.prefix == prefix { return capture.vocabulary.uri.clone() }
+    }
+    let reader = feedkit.Reader.standard()
+    resolve_uri(prefix, options, reader.rules.vocabularies)?
+}
+
+priv fn resolve_uri(prefix: str, options: Options, specs: Vec<feedkit.core.Vocabulary>) -> str fails { feedkit.Error } {
+    for pair in options.namespaces { if pair.0 == prefix { return pair.1.clone() } }
+    for spec in specs { if spec.prefix == prefix { return spec.uri.clone() } }
+    fail .Configuration { message: "unknown namespace prefix $prefix" }
+}
+
+priv fn qualify(name: str, mut used: Vec<str>) fails { feedkit.Error } {
+    if name == "xmlns" || name.starts_with("xmlns:") {
+        fail .Configuration { message: "declare namespaces in writer.Options" }
+    }
+    if name.contains(":") {
+        let split = name.find_from(":", 0) ?? 0
+        let prefix = name[..split]
+        check_name(prefix)?
+        check_name(name[split + 1..])?
+        if prefix != "xml" && !used.contains(prefix) { used.push(prefix.clone()) }
+    } else { check_name(name)? }
+}
+
+priv fn write(mut out: str, mut used: Vec<str>, elements: Vec<Element>, depth: u64) fails { feedkit.Error } {
+    if depth > 128 && !elements.is_empty() { fail .Limit { message: "XML nesting exceeds 128" } }
+    for e in elements {
+        qualify(e.name, mut used)?
+        out.push("<${e.name}")
+        for pair in e.attributes {
+            qualify(pair.0, mut used)?
+            let value = escape(pair.1)?.replace("\n", "&#10;").replace("\t", "&#9;")
+            out.push(" ${pair.0}=\"$value\"")
+        }
+        out.push(">")
+        out.push(escape(e.value)?)
+        write(mut out, mut used, e.children, depth + 1)?
+        out.push("</${e.name}>")
+    }
+}
+
+priv fn field(fields: Vec<Element>, name: str) -> str {
+    for e in fields { if e.name == name { return e.value.clone() } }
+    ""
+}
+
+priv fn require(fields: Vec<Element>, names: Vec<str>) fails { feedkit.Error } {
+    for name in names {
+        if field(fields, name).trim().is_empty() { fail .Configuration { message: "missing $name" } }
+    }
+}
+
+/// Write structured data only. No field is interpreted as raw markup.
+pub fn generate(format: Format, feed: Vec<Element>, entries: Vec<Vec<Element>>, options: Options) -> str fails { feedkit.Error } {
+    let atom_feed = format is .Atom
+    let rdf = format is .Rdf
+    let root = if atom_feed { "feed" } else if rdf { "rdf:RDF" } else { "rss" }
+    let tag = if atom_feed { "entry" } else { "item" }
+    let used: Vec<str> = []
+    let body = ""
+    if options.strict {
+        if atom_feed { require(feed, ["id", "title", "updated"])? }
+        else { require(feed, ["title", "link", "description"])? }
+    }
+    if rdf {
+        used.push("rdf")
+        require(feed, ["link"])?
+        let link = escape(field(feed, "link"))?
+        body.push("<channel rdf:about=\"$link\">")
+    } else if !atom_feed { body.push("<channel>") }
+    write(mut body, mut used, feed, if atom_feed { 2 } else { 3 })?
+    if rdf {
+        body.push("<items><rdf:Seq>")
+        for entry in entries {
+            require(entry, ["link"])?
+            let link = escape(field(entry, "link"))?
+            body.push("<rdf:li rdf:resource=\"$link\"/>")
+        }
+        body.push("</rdf:Seq></items></channel>")
+    }
+    for entry in entries {
+        if options.strict {
+            if atom_feed { require(entry, ["id", "title", "updated"])? }
+            else if field(entry, "title").is_empty() && field(entry, "description").is_empty() {
+                fail .Configuration { message: "RSS items require a title or description" }
+            }
+        }
+        if rdf {
+            let link = escape(field(entry, "link"))?
+            body.push("<item rdf:about=\"$link\">")
+        } else { body.push("<$tag>") }
+        write(mut body, mut used, entry, if atom_feed || rdf { 3 } else { 4 })?
+        body.push("</$tag>")
+    }
+    if !atom_feed && !rdf { body.push("</channel>") }
+    let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+    if options.stylesheet is .Some(url) {
+        let href = escape(url)?
+        out.push("<?xml-stylesheet type=\"text/xsl\" href=\"$href\"?>")
+    }
+    out.push("<$root")
+    if atom_feed { out.push(" xmlns=\"http://www.w3.org/2005/Atom\"") }
+    else if rdf { out.push(" xmlns=\"http://purl.org/rss/1.0/\"") }
+    else { out.push(" version=\"2.0\"") }
+    let reader = feedkit.Reader.standard()
+    for prefix in used {
+        let uri = escape(resolve_uri(prefix, options, reader.rules.vocabularies)?)?
+        out.push(" xmlns:$prefix=\"$uri\"")
+    }
+    out.push(">")
+    out.push(body)
+    out.push("</$root>")
+    let checked = feedkit.parse_xml_with_limits(out, options.validation_limits)?
+    move checked.source
+}

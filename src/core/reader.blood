@@ -1,0 +1,190 @@
+namespace feedkit
+
+pub struct Reader { pub rules: feedkit.core.Rules, priv builtins: bool = false }
+pub struct Parsed {
+    pub format: str
+    pub feed: Record
+    pub entries: Vec<Record>
+    pub document: Document
+}
+
+pub fn Reader.with_rules(move rules: feedkit.core.Rules) -> Reader { Reader { rules: move rules } }
+
+priv fn read_layout(reader: Reader, move document: Document) -> Parsed fails { Error } {
+    validate(reader.rules)?
+    let selected = match_format(document, reader.rules)?
+    let feed_rules = prepare(reader.rules.rules, .Feed, selected.0, reader.rules.lenient)
+    let entry_rules = prepare(reader.rules.rules, .Entry, selected.0, reader.rules.lenient)
+    let feed = evaluate(document, selected.1, feed_rules, reader.rules)
+    let start = if selected.3 { 0u64 } else { selected.1 }
+    let entries: Vec<Record> = []
+    for node in select(document, start, selected.2, reader.rules) {
+        entries.push(evaluate(document, node, entry_rules, reader.rules))
+    }
+    Parsed { format: selected.0.clone(), feed: move feed, entries: move entries, document: move document }
+}
+
+priv fn select(doc: Document, start: u64, path: Vec<Name>, config: core.Rules) -> Vec<u64> {
+    if path.len() == 1 {
+        let found: Vec<u64> = []
+        for part in doc.nodes[start].parts {
+            if part is .Child(child) {
+                if matches_name(doc.nodes[child].name, path[0], config) { found.push(child) }
+            }
+        }
+        return move found
+    }
+    let current: Vec<u64> = [start]
+    for name in path {
+        let next: Vec<u64> = []
+        for node in current {
+            for child in doc.children(node) {
+                if matches_name(doc.nodes[child].name, name, config) { next.push(child) }
+            }
+        }
+        current = move next
+    }
+    move current
+}
+
+priv struct Assignment { node: u64, rule: u64, value: Value }
+
+/// Resolve duplicate registrations once per document, including nested rules.
+priv fn prepare(rules: Vec<core.Rule>, scope: core.Scope, id: str, lenient: bool) -> Vec<core.Rule> {
+    let unique: Vec<core.Rule> = []
+    for source in rules {
+        if source.scope != scope || (!source.format_id.is_empty() && source.format_id != id) { continue }
+        let rule = source.clone()
+        rule.format_id = ""
+        if lenient {
+            for name in mut rule.path { name.local = name.local.lower() }
+            rule.attribute.local = rule.attribute.local.lower()
+        }
+        if !source.children.is_empty() { rule.children = prepare(source.children, scope, id, lenient) }
+        if !unique.contains(rule) { unique.push(move rule) }
+    }
+    move unique
+}
+
+priv fn evaluate(doc: Document, node: u64, rules: Vec<core.Rule>, config: core.Rules) -> Record {
+    let assignments: Vec<Assignment> = []
+    for i in 0..rules.len() {
+        let rule = rules[i]
+        for matched in select(doc, node, rule.path, config) {
+            match rule.kind {
+                .Text => assignments.push(Assignment { node: matched, rule: i, value: .Text(doc.text(matched).trim()) }),
+                .PreservedText => assignments.push(Assignment { node: matched, rule: i, value: .Text(doc.text(matched)) }),
+                .Xml => assignments.push(Assignment { node: matched, rule: i, value: .Text(doc.inner_xml(matched)) }),
+                .Attribute => {
+                    for attr in doc.nodes[matched].attributes {
+                        if matches_name(attr.name, rule.attribute, config) {
+                            assignments.push(Assignment { node: matched, rule: i, value: .Text(attr.value.clone()) })
+                        }
+                    }
+                },
+                .Record => assignments.push(Assignment {
+                    node: matched, rule: i, value: .Record(evaluate(doc, matched, rule.children, config)),
+                }),
+            }
+        }
+    }
+    assignments.sort_by { a, b =>
+        let by_node = a.node.cmp(b.node)
+        if by_node == .Equal { rules[a.rule].target.cmp(rules[b.rule].target) } else { by_node }
+    }
+    let result = Record.new()
+    for assignment in move assignments {
+        result.append(rules[assignment.rule].target, move assignment.value)
+    }
+    capture_fields(doc, node, config, "", [], mut result)
+    move result
+}
+
+priv fn validate(rules: feedkit.core.Rules) fails { Error } {
+    for capture in rules.captures {
+        if capture.vocabulary.uri.is_empty() { fail .Configuration { message: "capture requires a namespace" } }
+        validate_rules(capture.fields)?
+    }
+    let identifiers: Vec<(str, str, u64)> = []
+    for i in 0..rules.vocabularies.len() {
+        let spec = rules.vocabularies[i]
+        if spec.uri.is_empty() != spec.prefix.is_empty() {
+            fail .Configuration { message: "namespace URI and prefix must be provided together" }
+        }
+        for j in 0..i {
+            if rules.vocabularies[j].prefix == spec.prefix {
+                fail .Configuration { message: "namespace prefix has conflicting definitions" }
+            }
+        }
+        identifiers.push((spec.uri.clone(), web_key(spec.uri), i))
+        for alias in spec.aliases {
+            if alias.is_empty() { fail .Configuration { message: "empty namespace alias" } }
+            identifiers.push((alias.clone(), web_key(alias), i))
+        }
+    }
+    for i in 0..identifiers.len() {
+        let a = identifiers[i]
+        for j in 0..i {
+            let b = identifiers[j]
+            if a.2 == b.2 { continue }
+            let tolerant = rules.lenient || rules.vocabularies[a.2].tolerant || rules.vocabularies[b.2].tolerant
+            if a.0 == b.0 || (tolerant && !a.1.is_empty() && a.1 == b.1) {
+                fail .Configuration { message: "ambiguous namespace identifier" }
+            }
+        }
+    }
+    for format in rules.formats {
+        if format.id.is_empty() || format.feed.is_empty() || format.entry.is_empty() {
+            fail .Configuration { message: "format id, feed path and entry path must be nonempty" }
+        }
+        validate_path(format.feed)?
+        validate_path(format.entry)?
+        for other in rules.formats {
+            if format.id == other.id && format != other {
+                fail .Configuration { message: "format id has conflicting scope definitions" }
+            }
+        }
+    }
+    validate_rules(rules.rules)?
+}
+
+priv fn validate_rules(rules: Vec<feedkit.core.Rule>) fails { Error } {
+    for rule in rules {
+        if rule.target.is_empty() { fail .Configuration { message: "rule destination must be nonempty" } }
+        validate_path(rule.path)?
+        if rule.kind == .Attribute && rule.attribute.local.is_empty() {
+            fail .Configuration { message: "attribute name must be nonempty" }
+        }
+        for other in rules {
+            if !rule.format_id.is_empty() && !other.format_id.is_empty() && rule.format_id != other.format_id { continue }
+            if rule.scope == other.scope && rule.target == other.target && rule.path == other.path && (rule.kind != other.kind || rule.attribute != other.attribute || rule.children != other.children) {
+                fail .Configuration { message: "same source and destination have conflicting extractors" }
+            }
+        }
+        validate_rules(rule.children)?
+    }
+}
+
+priv fn validate_path(path: Vec<Name>) fails { Error } {
+    for name in path {
+        if name.local.is_empty() || name.local.contains(":") {
+            fail .Configuration { message: "path must contain local names, not XML prefixes" }
+        }
+    }
+}
+
+priv fn match_format(document: Document, rules: core.Rules) -> (str, u64, Vec<Name>, bool) fails { Error } {
+    let matches: Vec<(str, u64, Vec<feedkit.Name>, bool)> = []
+    for format in rules.formats {
+        if matches_name(document.nodes[0].name, format.feed[0], rules) {
+            let path = format.feed.slice(1, format.feed.len())
+            for node in select(document, 0, path, rules) {
+                let found = (format.id.clone(), node, format.entry.clone(), format.entries_from_root)
+                if !matches.contains(found) { matches.push(move found) }
+            }
+        }
+    }
+    if matches.is_empty() { fail .UnsupportedFormat }
+    if matches.len() != 1 { fail .Configuration { message: "multiple format scopes match this document" } }
+    matches[0].clone()
+}

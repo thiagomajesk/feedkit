@@ -1,0 +1,32 @@
+namespace feedkit.thr
+
+@derive(feedkit.Mapping)
+@feedkit.Mapping(prefix: "thr_")
+pub struct Fields {
+    pub total: Option<u64>
+    @feedkit.Mapping(path: "in-reply-to", key: "thr_in-reply-to")
+    pub in_reply_to: Vec<Reply>
+    pub count: Option<u64>
+    pub updated: Option<str>
+}
+
+@derive(feedkit.Mapping)
+pub struct Reply {
+    @feedkit.Mapping(path: "", attribute: "ref")
+    pub ref: Option<str>
+    @feedkit.Mapping(path: "", attribute: "href")
+    pub href: Option<str>
+    @feedkit.Mapping(path: "", attribute: "type")
+    pub type: Option<str>
+    @feedkit.Mapping(path: "", attribute: "source")
+    pub source: Option<str>
+}
+
+pub fn register(mut rules: feedkit.core.Rules) {
+    rules.project<Fields>(feedkit.core.Vocabulary {
+        uri: "http://purl.org/syndication/thread/1.0", prefix: "thr", tolerant: true,
+        aliases: [
+            "https://purl.org/rss/1.0/modules/threading",
+        ]
+    })
+}

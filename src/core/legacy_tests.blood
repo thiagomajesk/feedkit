@@ -1,0 +1,30 @@
+namespace feedkit
+
+test "Atom 0.3 and legacy RSS normalize old names" {
+    provide { std.sys.Host } {
+        let parsed = parse(sample("atom/0.3.xml")?)?
+        assert parsed.feed.text("subtitle") == .Some("News")
+        assert parsed.entries[0].text("published") == .Some("2004-01-01T00:00:00Z")
+        assert parsed.entries[0].text("updated") == .Some("2004-02-01T00:00:00Z")
+        assert parsed.entries[0].records("authors")[0].text("uri") == .Some("https://example.org/")
+        let rss = parse(sample("rss/0.91.xml")?)?
+        assert rss.entries[0].text("title") == .Some("One")
+    }
+}
+
+test "recovery is opt in, bounded and preserves CDATA" {
+    let input = "<RSS><CHANNEL><ITEM><TITLE>A & B</TITLE><description><![CDATA[&amp;]]></description></CHANNEL>"
+    assert (try parse(input)).is_err()
+    let parsed = read_lenient(input, .All)?
+    assert parsed.entries[0].text("title") == .Some("A & B")
+    assert parsed.entries[0].text("description") == .Some("&amp;")
+    assert (try read_lenient("<!DOCTYPE rss><rss><channel/></rss>", .All)).is_err()
+}
+
+test "lenient namespace aliases do not change strict parsing" {
+    let xml = "<RSS xmlns:i='https://itunes.com/dtds/podcast-1.0.dtd/'><CHANNEL><ITEM><i:EPISODETYPE>full</i:EPISODETYPE><dc:creator>Ada</dc:creator></ITEM></CHANNEL></RSS>"
+    let result = read_lenient(xml, .All)?
+    assert result.entries[0].text("itunes_episode_type") == .Some("full")
+    assert result.entries[0].text("author") == .Some("Ada")
+    assert (try parse(xml)).is_err()
+}

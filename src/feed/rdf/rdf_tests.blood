@@ -1,0 +1,9 @@
+namespace feedkit
+
+test "RDF resource identities belong to their channel and sibling items" {
+    provide { std.sys.Host } {
+        let parsed = extension_fixture("rdf/rdf.xml", .Rdf)?
+        assert rdf.Fields.from_record(parsed.feed).about == .Some("https://example.org/")
+        assert rdf.Fields.from_record(parsed.entries[0]).about == .Some("https://example.org/1")
+    }
+}
